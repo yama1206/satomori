@@ -1,28 +1,29 @@
 // 起動と、1コマごとの流れ
-import {V,applyPose,clamp,ik2} from './kit.js?v=0.1.0';
-import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.1.0';
-import {lookOf} from './loadout.js?v=0.1.0';
-import {HC} from './clips.js?v=0.1.0';
-import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.1.0';
-import {loadBody} from './body.js?v=0.1.0';
-import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.1.0';
-import {loadBoss,mUpdate} from './boss.js?v=0.1.0';
-import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.1.0';
-import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.1.0';
-import {MOBS,WAVES,WORKS,ask,createDefense,def,defenseStep,resetDefense} from './defense.js?v=0.1.0';
-import {KINDS,createGhost} from './structures.js?v=0.1.0';
-import {choose,followRun,newRound,run} from './rounds.js?v=0.1.0';
-import {calm,readInput} from './input.js?v=0.1.0';
-import {createMap,drawHud} from './hud.js?v=0.1.0';
-import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
-import {hold} from './arena.js?v=0.1.0';
-import {createPadNav} from './pad-nav.js?v=0.1.0';
-import {createPeerRoom} from './peer.js?v=0.1.0';
-import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.1.0';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.1.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.1.0';
-import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.1.0';
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.2.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.2.0';
+import {lookOf} from './loadout.js?v=0.2.0';
+import {HC} from './clips.js?v=0.2.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.2.0';
+import {loadBody} from './body.js?v=0.2.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.2.0';
+import {loadBoss,mUpdate} from './boss.js?v=0.2.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.2.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.2.0';
+import {MOBS,WAVES,WORKS,ask,createDefense,def,defenseStep,resetDefense} from './defense.js?v=0.2.0';
+import {KINDS,createGhost} from './structures.js?v=0.2.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.2.0';
+import {calm,readInput} from './input.js?v=0.2.0';
+import {createMap,drawHud} from './hud.js?v=0.2.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.2.0';
+import {sfx,silent} from './sound.js?v=0.2.0';
+import {touch} from './device.js?v=0.2.0';
+import {hold} from './arena.js?v=0.2.0';
+import {activePad,createPadNav} from './pad-nav.js?v=0.2.0';
+import {createPeerRoom} from './peer.js?v=0.2.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.2.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.2.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.2.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.2.0';
 
 const WARM=8,HEAL=10; // 炉の暖かさが届く距離と、1秒に戻る体力
 const kinds=Object.keys(KINDS);
@@ -65,10 +66,22 @@ function buildStep(act){
  }
 }
 
+// ---------- スマホ：コントローラーを待つ ----------
+let alone=false,halted=false,begun=false; // コントローラーがない／そのために止めている
+function watchPad(){
+ const none=!activePad();
+ if(none!==alone){
+  alone=none;$('nopad').hidden=!none;
+  if(none&&!ended&&!paused)pause(halted=true);
+  else if(!none&&halted){halted=false;if(paused)pause(false)}
+ }
+ $('soundhint').hidden=none||!silent();
+}
+
 // ---------- 1コマ ----------
 export function step(dt){
  const menu=!$('panel').hidden,mine=menu?'menu':run.choices?'pick':build?'build':'fight',act=readInput(dt,mine);
- nav.update(dt);
+ nav.update(dt);if(touch&&begun)watchPad();
  if(act.menu&&!ended&&(!menu||paused))pause(!paused);
  if(paused&&!online)return;
  if(mine==='pick'){
@@ -106,7 +119,7 @@ export function step(dt){
  updTrail();updFx(dt);updCam(dt,I.focus);updDmg(dt);
  if(ended&&def.phase==='prep'){ended=false;closePanel()} // 部屋の主が、もう一度始めた
  const from=followRun();if(from)announce(from);
- drawHud(dt,build);
+ drawHud(dt,build);begun=true;
 }
 function poseHunter(dt){
  H.o.position.set(H.x,0,H.z);H.o.rotation.y=H.yaw;applyPose(H,H.pose);H.body.quaternion.identity();
@@ -151,6 +164,7 @@ async function start(){
  };
  requestAnimationFrame(loop);
  addEventListener('pagehide',()=>room?.close());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!ended&&$('panel').hidden)pause(true)});
 }
 // 動作の確認用
 window.SATO={H,I,M,step,ask,run,view,cam,get def(){return def},get MOBS(){return MOBS},get WORKS(){return WORKS},get field(){return FIELD},get authority(){return authority},get transport(){return transport},draw(){renderer.render(scene,cam);return renderer.info.render},ready:false};

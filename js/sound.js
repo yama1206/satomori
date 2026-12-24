@@ -1,5 +1,8 @@
 // 音（短い効果音を合成）
-let AC=null;export function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+let AC=null;export function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running')AC.resume()?.catch?.(()=>{})}
+export const silent=()=>AC?.state!=='running';
+// iPhone：消音スイッチが入っていても、ゲームの音を出す
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 function noise(dur){const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;return s}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 export function sfx(k){if(!AC)return;const t=AC.currentTime,out=AC.destination;

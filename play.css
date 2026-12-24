@@ -26,10 +26,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#12100c;user-select:no
 #bottom{position:absolute;left:20px;right:90px;bottom:16px;font-size:15px;line-height:1.6}
 #build,#boons{background:#1a120be8;border:1px solid #a97f42;border-radius:8px}
 #build{width:max-content;margin:0 auto 14px;padding:12px 16px;text-align:center}#build p{margin:8px 0 0}#buildkeys{color:#e3cc9a}
-#kinds{display:flex;gap:10px}
+#kinds{display:flex;justify-content:center;gap:10px}
 #kinds div{width:128px;padding:8px 0;border:2px solid #6a5232;border-radius:6px;font-size:19px;font-weight:bold}
 #kinds small{display:block;font-size:14px;font-weight:normal}
 #kinds .on{border-color:#ffd86a;background:#4a3015}#kinds .poor small{color:#ff8a70}
+#buildhint,#help,#taken{width:fit-content;padding:0 8px;border-radius:4px;background:#1a120b8c}#buildhint:empty,#help:empty,#taken:empty{display:none}
 #buildhint{font-size:17px;color:#ffe9a8}#taken{color:#a8d8ff}
 #boons{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:14px 22px 10px;text-align:center}
 #boons h2{margin:0 0 12px;font-size:22px}#boons p{margin:10px 0 0;color:#e3cc9a}
@@ -44,3 +45,24 @@ html,body{margin:0;height:100%;overflow:hidden;background:#12100c;user-select:no
 #panel button{padding:12px;border:1px solid #a97f42;border-radius:6px;background:#3a2614;color:inherit;font:18px inherit;font-family:inherit;font-size:18px;cursor:pointer}
 #ld{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#12100c;font-size:20px}
 #ld a{color:#ffd86a}
+
+/* スマホ */
+#c,#hud{touch-action:none}*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#nopad,#soundhint{position:fixed;left:50%;transform:translateX(-50%);border-radius:8px;background:#1a120bf2;text-align:center;pointer-events:none}
+#nopad{top:max(10px,env(safe-area-inset-top));z-index:3;padding:10px 20px;border:1px solid #ffd86a;font-size:14px;line-height:1.6;white-space:nowrap}#nopad b{display:block;font-size:18px;color:#ffe9a8}
+#soundhint{bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 14px;font-size:14px}
+#turn{display:none;position:fixed;inset:0;z-index:4;align-items:center;justify-content:center;background:#12100ce0;font-size:22px}
+@media(orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+@media(max-height:520px){
+ #hud{font-size:13px;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(8px,env(safe-area-inset-bottom))}
+ #left{left:var(--l);top:10px}#hp{width:190px;height:10px}#st{width:140px;height:5px;margin-top:3px}#wood{margin-top:6px;font-size:16px}#room{margin-top:5px;padding:3px 8px;font-size:15px}
+ #top{top:8px;width:290px}#wave{font-size:15px;margin-bottom:3px}#core{height:16px}#coretext{font-size:12px;line-height:16px}#state{margin-top:3px}
+ #boss{margin-top:4px;font-size:13px}#boss .bar{height:8px;margin-top:2px}#attack-warning{margin-top:4px;padding:2px 10px}
+ #map{top:10px;right:var(--r);width:150px}
+ #msg{font-size:34px}#sub{top:46%;font-size:15px}#fallen{font-size:19px}.dmg{font-size:16px}.dmg.w{font-size:20px}
+ #bottom{left:var(--l);right:calc(var(--r) + 60px);bottom:var(--b);font-size:12px;line-height:1.5}#ver{right:var(--r);bottom:var(--b);font-size:10px}
+ #build{margin-bottom:6px;padding:7px 12px}#build p{margin:4px 0 0}#kinds div{width:104px;padding:4px 0;font-size:15px}#kinds small{font-size:12px}#buildhint{font-size:13px}
+ #boons{bottom:12%;padding:8px 14px 6px}#boons h2{margin-bottom:7px;font-size:17px}#boons p{margin-top:6px}#cards{gap:9px}
+ #cards div{width:172px;padding:9px 8px}#cards b{font-size:17px}#cards span{margin:6px 0 2px}#cards i{font-size:12px}
+ #panel{width:min(400px,70vw);padding:14px 20px}#panel h2{font-size:21px}#panel p{margin:6px 0 10px;font-size:14px;line-height:1.5}#panel-buttons{gap:7px}#panel button{padding:8px;font-size:16px}
+}

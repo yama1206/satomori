@@ -1,8 +1,8 @@
 // 設置物：トゲ罠・弓櫓・柵。働きはホストだけが計算し、姿は全員の画面で同じ列（pack）から作る
-import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.1.0';
-import {FIELD} from './stage.js?v=0.1.0';
-import {addFx,dust} from './fx.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
+import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.2.0';
+import {FIELD} from './stage.js?v=0.2.0';
+import {addFx,dust} from './fx.js?v=0.2.0';
+import {sfx} from './sound.js?v=0.2.0';
 
 export const KINDS={
  trap:{name:'トゲ罠',cost:25,r:1.5,text:'踏んだ獣を傷つける（14回で壊れる）',uses:14,every:.8,damage:40},

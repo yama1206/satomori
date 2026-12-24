@@ -1,8 +1,8 @@
 // 自分だけの進み具合：強化の3択と、設置の選択。新しい戦いで全部消える
-import {H} from './state.js?v=0.1.0';
-import {BOONS,offer} from './boons.js?v=0.1.0';
-import {ask,def} from './defense.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
+import {H} from './state.js?v=0.2.0';
+import {BOONS,offer} from './boons.js?v=0.2.0';
+import {ask,def} from './defense.js?v=0.2.0';
+import {sfx} from './sound.js?v=0.2.0';
 
 export const run={wave:1,phase:'prep',choices:null,at:0,taken:[]};
 export function newRound(){Object.assign(run,{wave:1,phase:'prep',choices:null,at:0,taken:[]})}

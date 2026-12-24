@@ -1,8 +1,8 @@
 // 守る相手：里の門と「猟火の炉」。炎の大きさで残りの力が分かる
-import {T,V,part,CYL,rnd} from './kit.js?v=0.1.0';
-import {CORE_R} from './field-map.js?v=0.1.0';
-import {merge,mix,step} from './stage-kit.js?v=0.1.0';
-import {addFx} from './fx.js?v=0.1.0';
+import {T,V,part,CYL,rnd} from './kit.js?v=0.2.0';
+import {CORE_R} from './field-map.js?v=0.2.0';
+import {merge,mix,step} from './stage-kit.js?v=0.2.0';
+import {addFx} from './fx.js?v=0.2.0';
 
 const WOOD=0x7a3b26,ROOF=0x39424a,STONE=0x8d8778;
 const box=(parent,size,color,pos,rot)=>part(parent,new T.BoxGeometry(...size),color,pos,null,rot,.02);

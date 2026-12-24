@@ -1,17 +1,21 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.1.0';
-import {H,M,$,ranged} from './state.js?v=0.1.0';
-import {FIELD,onScreen} from './stage.js?v=0.1.0';
-import {CORE_MAX,MOBS,WAVES,WORKS,def,waiting} from './defense.js?v=0.1.0';
-import {KINDS} from './structures.js?v=0.1.0';
-import {BOONS} from './boons.js?v=0.1.0';
-import {RESPAWN} from './hunter.js?v=0.1.0';
-import {device} from './input.js?v=0.1.0';
-import {run} from './rounds.js?v=0.1.0';
-import {snapshot,transport} from './battle.js?v=0.1.0';
+import {V} from './kit.js?v=0.2.0';
+import {H,M,$,ranged} from './state.js?v=0.2.0';
+import {FIELD,onScreen} from './stage.js?v=0.2.0';
+import {CORE_MAX,MOBS,WAVES,WORKS,def,waiting} from './defense.js?v=0.2.0';
+import {KINDS} from './structures.js?v=0.2.0';
+import {BOONS} from './boons.js?v=0.2.0';
+import {RESPAWN} from './hunter.js?v=0.2.0';
+import {device} from './input.js?v=0.2.0';
+import {padName} from './pad-nav.js?v=0.2.0';
+import {run} from './rounds.js?v=0.2.0';
+import {snapshot,transport} from './battle.js?v=0.2.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';
+// 説明の文のボタン名（△など）を、つないでいるコントローラーの呼び名に替える
+const BUTTONS={'×':0,'○':1,'□':2,'△':3,L1:4,R1:5,L2:6,R2:7,R3:11};
+const named=text=>pad()?text.replace(/[×○□△]|[LR][123]/g,b=>padName(BUTTONS[b])):text;
 
 // ---------- 小さな地図 ----------
 let base,g,K,X,Y,wait=0;
@@ -59,10 +63,10 @@ export function drawHud(dt,build){
  }else put('state',def.phase==='wave'?'残りの獣 '+def.left:'');
  const boss=!M.dead;show('boss',boss);if(boss)wide('bossfill',M.hp/M.maxHp);
  // 設置
- show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',(pad()?'L1':'B')+' で罠・櫓・柵を置く　　炉のそばにいると体力が戻る');
+ show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　炉のそばにいると体力が戻る'));
  if(build){
   for(const [i,el] of [...$('kinds').children].entries()){el.classList.toggle('on',i===build.at);el.classList.toggle('poor',def.wood<Object.values(KINDS)[i].cost)}
-  put('buildnote',build.problem||Object.values(KINDS)[build.at].text);put('buildkeys',buildHelp());
+  put('buildnote',build.problem||Object.values(KINDS)[build.at].text);put('buildkeys',named(buildHelp()));
  }
  // 強化の3択
  show('boons',Boolean(run.choices));
@@ -70,12 +74,12 @@ export function drawHud(dt,build){
   const key=run.choices.join();
   if($('cards').dataset.key!==key){$('cards').dataset.key=key;$('cards').replaceChildren(...run.choices.map(id=>{const el=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),i=document.createElement('i');b.textContent=BOONS[id].name;s.textContent=BOONS[id].text;i.textContent=BOONS[id].team?'全員に効く':'自分に効く';el.append(b,s,i);return el}))}
   [...$('cards').children].forEach((el,i)=>el.classList.toggle('on',i===run.at));
-  put('boonkeys',pad()?'十字←→ 選ぶ　× 決める':'1・2・3 で決める（←→ と Enter でも）');
+  put('boonkeys',pad()?named('十字←→ 選ぶ　× 決める'):'1・2・3 で決める（←→ と Enter でも）');
  }
  const counts={};for(const id of run.taken)counts[id]=(counts[id]||0)+1;
  put('taken',Object.entries(counts).map(([id,n])=>BOONS[id].name+(n>1?'×'+n:'')).join('　'));
  show('fallen',Boolean(H.dead)&&def.phase!=='lost');if(H.dead)put('fallen','力尽きた…　里で起き上がるまで '+Math.max(0,Math.ceil(RESPAWN-H.dead))+'秒');
- put('help',build||run.choices?'':help());
+ put('help',build||run.choices?'':named(help()));
  const at=onScreen(V(H.x,2.1,H.z));$('chg').style.left=(at.x*.5+.5)*innerWidth+'px';$('chg').style.top=(.5-at.y*.5)*innerHeight+'px';
  if((wait-=dt)<=0){wait=.1;drawMap()}
 }

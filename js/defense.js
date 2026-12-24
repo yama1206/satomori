@@ -1,17 +1,17 @@
 // 守りの決まり：波・炉・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.1.0';
-import {M,online,scene} from './state.js?v=0.1.0';
-import {FIELD,HEARTH} from './stage.js?v=0.1.0';
-import {CORE_R,nextOnLane} from './field-map.js?v=0.1.0';
-import {createMobs,MOB_DEFS} from './mobs.js?v=0.1.0';
-import {createStructures,KINDS} from './structures.js?v=0.1.0';
-import {TEAM} from './boons.js?v=0.1.0';
-import {authority,transport} from './battle.js?v=0.1.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.1.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.1.0';
-import {hDamage} from './hunter.js?v=0.1.0';
-import {addFx,dust,shake} from './fx.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.2.0';
+import {M,online,scene} from './state.js?v=0.2.0';
+import {FIELD,HEARTH} from './stage.js?v=0.2.0';
+import {CORE_R,nextOnLane} from './field-map.js?v=0.2.0';
+import {createMobs,MOB_DEFS} from './mobs.js?v=0.2.0';
+import {createStructures,KINDS} from './structures.js?v=0.2.0';
+import {TEAM} from './boons.js?v=0.2.0';
+import {authority,transport} from './battle.js?v=0.2.0';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.2.0';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.2.0';
+import {hDamage} from './hunter.js?v=0.2.0';
+import {addFx,dust,shake} from './fx.js?v=0.2.0';
+import {sfx} from './sound.js?v=0.2.0';
 
 // 波ごとの獣の数。最後は暴角獣
 export const WAVES=[

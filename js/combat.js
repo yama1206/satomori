@@ -1,11 +1,11 @@
 // 狩人の攻撃の当たり：剣・矢・弓の狙い
-import {T,V,rnd,clamp} from './kit.js?v=0.1.0';
-import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.1.0';
-import {HC} from './clips.js?v=0.1.0';
-import {mDamage} from './boss.js?v=0.1.0';
-import {MOBS} from './defense.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
-import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.1.0';
+import {T,V,rnd,clamp} from './kit.js?v=0.2.0';
+import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.2.0';
+import {HC} from './clips.js?v=0.2.0';
+import {mDamage} from './boss.js?v=0.2.0';
+import {MOBS} from './defense.js?v=0.2.0';
+import {sfx} from './sound.js?v=0.2.0';
+import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.2.0';
 
 // 暴角獣の当たり判定（体の球）
 function MHBf(){return [['head',null,V(0,0,M.headZ),M.bodyR*0.75],['neck',null,V(0,0,0.4),M.bodyR*0.7],['body',null,V(0,0.2,M.FZ-M.midZ),M.bodyR],['body',null,V(0,0,0),M.bodyR*1.05],['body',null,V(0,0,M.HZ-M.midZ),M.bodyR],['leg','fLL',V(0,-0.3,0),0.5],['leg','fLR',V(0,-0.3,0),0.5],['leg','bLL',V(0,-0.3,0),0.5],['leg','bLR',V(0,-0.3,0),0.5]]}

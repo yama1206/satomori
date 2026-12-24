@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>里守り</title>
+<link rel="manifest" href="manifest.webmanifest?v=0.2.0"><link rel="apple-touch-icon" href="img/icon-192.png">
 <meta name="description" content="仲間と里の火を守る、アクションタワーディフェンス">
-<link rel="stylesheet" href="title.css?v=0.1.0">
+<link rel="stylesheet" href="title.css?v=0.2.0">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head><body>
 <main>
@@ -16,7 +17,7 @@
   <div><input id="code" inputmode="numeric" maxlength="6" placeholder="部屋の番号（6桁）" aria-label="部屋の番号（6桁）" autocomplete="off"><button type="button" id="join">部屋に入る</button></div>
  </div>
  <p id="note" role="status"></p>
- <small>PCとコントローラー向けの試作　<span id="ver"></span></small>
+ <small>コントローラーで遊ぶ試作（PC・スマホ）　<span id="ver"></span></small>
 </main>
-<script type="module" src="./js/title.js?v=0.1.0"></script>
+<script type="module" src="./js/title.js?v=0.2.0"></script>
 </body></html>

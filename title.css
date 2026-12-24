@@ -10,3 +10,12 @@ select,input,button{box-sizing:border-box;width:100%;padding:11px 12px;border:1p
 button{background:#5a3518;cursor:pointer}button:hover{background:#74471f}#solo{font-size:22px;font-weight:bold;background:#a14c16}#solo:hover{background:#b95b1f}
 #go{display:grid;gap:12px}#go div{display:grid;grid-template-columns:1fr 150px;gap:10px}
 #note{min-height:1.5em;margin:12px 0;color:#ffb090}
+
+/* スマホの横持ち：選ぶ所と始める所を左右に並べる */
+@media(max-height:520px) and (orientation:landscape){
+ main{width:auto;margin:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:26px;align-items:start}
+ h1{font-size:40px}main>p{margin:0;align-self:center;font-size:15px}#note{grid-column:1/-1;margin:8px 0 0;font-size:14px}main>small{grid-column:1/-1}
+ #choices{gap:7px 12px;margin:10px 0 0}#go{gap:9px;margin-top:10px}#go div{grid-template-columns:1fr 112px}label{font-size:13px}
+ select,input,button{padding:8px 10px;font-size:16px}#solo{font-size:19px}
+}
+@media(max-width:520px){h1{font-size:52px}#go div{grid-template-columns:1fr 120px}}

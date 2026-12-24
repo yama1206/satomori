@@ -1,14 +1,14 @@
 // 暴角獣の考え方と、技の進み方（ホストだけが動かす）
-import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.1.0';
-import {M,ranged} from './state.js?v=0.1.0';
-import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.1.0';
-import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.1.0';
-import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.1.0';
-import {hold} from './arena.js?v=0.1.0';
-import {sfx} from './sound.js?v=0.1.0';
-import {shake,ring,dust} from './fx.js?v=0.1.0';
-import {authority,localBattle,transport} from './battle.js?v=0.1.0';
-import {nextOnLane} from './field-map.js?v=0.1.0';
+import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.2.0';
+import {M,ranged} from './state.js?v=0.2.0';
+import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.2.0';
+import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.2.0';
+import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.2.0';
+import {hold} from './arena.js?v=0.2.0';
+import {sfx} from './sound.js?v=0.2.0';
+import {shake,ring,dust} from './fx.js?v=0.2.0';
+import {authority,localBattle,transport} from './battle.js?v=0.2.0';
+import {nextOnLane} from './field-map.js?v=0.2.0';
 
 const HP=6500;
 export async function loadBoss(scene){

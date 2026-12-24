@@ -1,26 +1,30 @@
 // 狩人ひとり分の体：防具・顔・武器。自分にも仲間にも使う
-import {T,gtex} from './kit.js?v=0.1.0';
-import {WEAPONS} from './state.js?v=0.1.0';
-import {HN,SK,makeHunterRig} from '../lib/jsm/hunter/hunter-rig.js?v=0.1.0';
-import {catalog,wardrobe} from '../lib/jsm/hunter/wardrobe.js?v=0.1.0';
-import {normalizeAppearance} from '../lib/jsm/hunter/appearance.js?v=0.1.0';
-import {buildModelSword,mountGear,sheatheWeapon} from '../lib/jsm/hunter/weapon-grip.js?v=0.1.0';
-import {loadWeaponAsset} from '../lib/jsm/hunter/weapon-models.js?v=0.1.0';
+import {T,gtex} from './kit.js?v=0.2.0';
+import {WEAPONS} from './state.js?v=0.2.0';
+import {HN,SK,makeHunterRig} from '../lib/jsm/hunter/hunter-rig.js?v=0.2.0';
+import {catalog,wardrobe} from '../lib/jsm/hunter/wardrobe.js?v=0.2.0';
+import {normalizeAppearance} from '../lib/jsm/hunter/appearance.js?v=0.2.0';
+import {buildModelSword,mountGear,sheatheWeapon} from '../lib/jsm/hunter/weapon-grip.js?v=0.2.0';
+import {light} from './device.js?v=0.2.0';
+import {loadWeaponAsset} from '../lib/jsm/hunter/weapon-models.js?v=0.2.0';
 
 const SLOTS=['head','body','arm','waist','leg'];
 let sets=null;
 export async function loadBody(look){
  sets??=catalog();
  const all=await sets,weapon=Object.hasOwn(WEAPONS,look.weapon)?WEAPONS[look.weapon]:WEAPONS.greatsword;
- const model=await loadWeaponAsset(weapon.id,'?v=0.1.0');
+ const model=await loadWeaponAsset(weapon.id,'?v=0.2.0');
  if(!model)throw new Error('武器を読み込めませんでした');
  const appearance=normalizeAppearance(look.appearance),{sword,bladeMat,gear,arrow}=buildModelSword(model,gtex);
  const rig=makeHunterRig(T,true,true,appearance.sex),clothes=wardrobe(rig,all,appearance.sex);
+ // 軽い画質では、いつも遠くから見る時の形を使う（近くの形は読み込みもしない）
+ const lite=light(),lod=lite?'far':'near';
  const outfit=Object.fromEntries(SLOTS.map(slot=>[slot,Object.hasOwn(all,look[slot])?look[slot]:'none']));
  try{
-  try{await clothes.dress(outfit,{appearance})}
-  catch(error){console.warn('防具を読み込めないため、防具なしで表示します',error);await clothes.dress({},{appearance})}
+  try{await clothes.dress(outfit,{appearance},lod)}
+  catch(error){console.warn('防具を読み込めないため、防具なしで表示します',error);await clothes.dress({},{appearance},lod)}
  }catch(error){clothes.dispose();throw error}
+ if(lite){const update=clothes.update;clothes.update=(dt,input)=>update(dt,input,99);clothes.stage.traverse(m=>{if(m.isMesh)m.castShadow=true})}
  const {o,pivot,body,J}=rig;
  for(const name in SK.bind)J[name].rotation.set(0,0,0);
  return {o,pivot,body,J,sword,bladeMat,gear,arrow,clothes,weapon,rig:{J,names:HN,n:HN.length},bx:0,by:-.6,bz:0,la:-SK.fArm[1],lf:-SK.hand[1],skinned:true};

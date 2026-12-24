@@ -4,7 +4,7 @@
 // shape(c) が当たる場所（areas）と体の移動（path）を返す。area の from/until は beat からの秒。
 // keys は四つ足の骨の動き。
 
-import {keepPoint} from './arena.js?v=0.1.0';
+import {keepPoint} from './arena.js?v=0.2.0';
 
 const X = v => [v, 0, 0];
 const legs = (f, fl, b, bl) => ({fUL:X(f), fUR:X(f), fLL:X(fl), fLR:X(fl), bUL:X(b), bUR:X(b), bLL:X(bl), bLR:X(bl)});
