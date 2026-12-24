@@ -1,17 +1,17 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.6.0';
-import {H,M,$,mode,online,ranged,weapon} from './state.js?v=0.6.0';
-import {boss as beast,stage} from './stages.js?v=0.6.0';
-import {FIELD,onScreen} from './stage.js?v=0.6.0';
-import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.6.0';
-import {KINDS} from './structures.js?v=0.6.0';
-import {BOONS} from './boons.js?v=0.6.0';
-import {RESPAWN} from './hunter.js?v=0.6.0';
-import {device} from './input.js?v=0.6.0';
-import {padName} from './pad-nav.js?v=0.6.0';
-import {run} from './rounds.js?v=0.6.0';
-import {snapshot,transport} from './battle.js?v=0.6.0';
-import {COLORS} from './body.js?v=0.6.0';
+import {V} from './kit.js?v=0.7.0';
+import {H,M,$,mode,online,ranged,weapon} from './state.js?v=0.7.0';
+import {boss as beast,stage} from './stages.js?v=0.7.0';
+import {FIELD,onScreen} from './stage.js?v=0.7.0';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.7.0';
+import {KINDS} from './structures.js?v=0.7.0';
+import {BOONS} from './boons.js?v=0.7.0';
+import {RESPAWN} from './hunter.js?v=0.7.0';
+import {device} from './input.js?v=0.7.0';
+import {padName} from './pad-nav.js?v=0.7.0';
+import {run} from './rounds.js?v=0.7.0';
+import {snapshot,transport} from './battle.js?v=0.7.0';
+import {COLORS} from './body.js?v=0.7.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';
@@ -29,7 +29,7 @@ export function createMap(){
  const b=base.getContext('2d'),image=b.createImageData(cv.width,cv.height);
  for(let j=0;j<cv.height;j++)for(let i=0;i<cv.width;i++){
   const x=(i+.5)/K-size.x/2,z=(j+.5)/K-size.z/2,d=FIELD.land(x,z);
-  image.data.set(FIELD.stream(x,z)<FIELD.creekWide&&d<.6?[70,140,170,235]:d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
+  image.data.set(FIELD.stream(x,z)<FIELD.creekWide&&d<.6?[70,140,170,235]:FIELD.wet?.(x,z)?[52,84,92,235]:d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
  }
  b.putImageData(image,0,0);
 }

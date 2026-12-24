@@ -1,7 +1,7 @@
 // ===== 守りの場の形 =====
-// 里の門から道が2本のび、東の森の口につながる。形は決まった種から作るので、いつも同じになる。
+// 里の門から道が2〜3本のび、東の獣の口につながる。形は決まった種から作るので、いつも同じになる。
 // 座標は x が東、z が南。戦いの計算は高さ0の平らな地面のまま。
-import {clamp, seeded} from './stage-kit.js?v=0.6.0';
+import {clamp, seeded} from './stage-kit.js?v=0.7.0';
 
 export const TILE = 2.2; // もんだんの1マスを何mにするか
 const STEP = 2.5;        // 段1つ分の高さ（見た目だけ）
@@ -40,6 +40,21 @@ const MAPS = {
     scatter:[{n:2, kind:'tree', areas:[3,4]}, {n:2, kind:'rock', areas:[1,2]}],
     tall:[[3,4],[4,4],[2,3]], flowers:[], caps:[[23,36],[53,9],[45,41],[17,51],[6,31]],
     gate:[5.6,25], bones:[[64,28]]},
+  // 水に囲まれた平らな島々（水面をまっすぐにするため、段は付けない）。北と南の岸の道に、まん中の泥地を抜ける3本目が加わる
+  swamp:{W:70, H:52, seed:923, trail:1.4, path:[2.2, 2.5], bend:1.8,
+    areas:[
+      {x:12, y:26, rx:9.5, ry:9, up:0, kind:'start', name:'里の水門前'},
+      {x:32, y:11, rx:7.5, ry:5.5, up:0, name:'北の葦原'},
+      {x:32, y:41, rx:7.5, ry:5.5, up:0, name:'南の葦原'},
+      {x:36, y:26, rx:7, ry:5, up:0, name:'底なしの泥地'},
+      {x:58, y:11, rx:5.5, ry:5, up:0, name:'北の沼口'},
+      {x:58, y:41, rx:5.5, ry:5, up:0, name:'南の沼口'},
+      {x:62, y:26, rx:5.5, ry:4.5, up:0, name:'霧の沼口'},
+    ],
+    links:[[0,1],[0,2],[0,3],[1,4],[2,5],[3,6],[1,3],[2,3]], lanes:[[4,1,0],[5,2,0],[6,3,0]],
+    rocks:[[35,7,1],[28,43.5,1]], pools:[[36.5,13.6,2.6],[34.5,43.6,2.3],[36,22.4,2.5],[39.5,29,2.2]], logs:[[33,29.6,1.3]],
+    scatter:[], mud:[[[30,24.5],[37,26],[43,27]]], tall:[[1,4],[2,4],[3,2]], flowers:[], caps:[[27,8],[37,44],[31,28],[60,29],[60,8]],
+    gate:[5.6,26], bones:[[60,38]]},
 };
 
 
@@ -121,6 +136,7 @@ export function createField(id) {
   // ---------- 岩と木 ----------
   const solids = [];
   for (const [tx, ty, k] of map.rocks) solids.push({kind:'rock', ...at([tx+k/2, ty+k/2]), r:k*TILE*.5, big:true});
+  for (const [tx, ty, r] of map.pools || []) solids.push({kind:'pool', ...at([tx, ty]), r});
   for (const [tx, ty] of map.pillars || []) solids.push({kind:'pillar', ...at([tx, ty]), r:1.6, tall:5});
   if (map.tower) solids.push({kind:'tower', ...at(map.tower), r:2.2});
   for (const [tx, ty, turn] of map.logs || []) { const p = at([tx, ty]); solids.push({kind:'log', ...p, r:1, turn}); for (const s of [-3.4, -1.7, 1.7, 3.4]) solids.push({kind:'part', x:p.x+Math.sin(turn)*s, z:p.z+Math.cos(turn)*s, r:.9}); }

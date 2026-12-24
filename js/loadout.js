@@ -1,5 +1,5 @@
 // 狩人の支度（体・防具・武器・顔）。タイトルで選び、この端末に保存する
-import {recommendedHairColor} from '../lib/jsm/hunter/appearance.js?v=0.6.0';
+import {recommendedHairColor} from '../lib/jsm/hunter/appearance.js?v=0.7.0';
 const KEY='satomori_loadout_v1';
 export const CHOICES={
  weapon:{label:'武器',items:[['greatsword','大剣（引き付け 6匹）'],['bow','弓（引き付け 3匹）']]},

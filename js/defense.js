@@ -1,17 +1,17 @@
 // 守りの決まり：波・里の門・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.6.0';
-import {M,online,scene} from './state.js?v=0.6.0';
-import {level,stage} from './stages.js?v=0.6.0';
-import {FIELD,GATE} from './stage.js?v=0.6.0';
-import {GATE_HALF,nextOnLane} from './field-map.js?v=0.6.0';
-import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.6.0';
-import {createStructures,KINDS} from './structures.js?v=0.6.0';
-import {TEAM} from './boons.js?v=0.6.0';
-import {authority,transport} from './battle.js?v=0.6.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.6.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.6.0';
-import {hDamage} from './hunter.js?v=0.6.0';
-import {addFx,dust,shake} from './fx.js?v=0.6.0';
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.7.0';
+import {M,online,scene} from './state.js?v=0.7.0';
+import {level,stage} from './stages.js?v=0.7.0';
+import {FIELD,GATE} from './stage.js?v=0.7.0';
+import {GATE_HALF,nextOnLane} from './field-map.js?v=0.7.0';
+import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.7.0';
+import {createStructures,KINDS} from './structures.js?v=0.7.0';
+import {TEAM} from './boons.js?v=0.7.0';
+import {authority,transport} from './battle.js?v=0.7.0';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.7.0';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.7.0';
+import {hDamage} from './hunter.js?v=0.7.0';
+import {addFx,dust,shake} from './fx.js?v=0.7.0';
 
 const CORE=1000,FIRST=60,REST=45,ALIVE=22,MATE_ALIVE=3,MATE_WOOD=30; // 一度に出る獣の数と、仲間1人ごとに増える数・持ってくる木材
 const fresh=round=>({phase:'prep',wave:1,timer:FIRST,core:CORE,wood:level.wood,ready:[],team:{tower:0,trap:0,fence:0,wood:0},left:0,lured:{},round});
@@ -51,18 +51,20 @@ function goal(m){
  return next?{x:next.x+m.side,z:next.z+m.side,way:true}:{...core,way:core.dist>8};
 }
 const victims=m=>[...hunters(),corePoint(m),...WORKS.list.filter(s=>s.kind!=='trap').map(s=>WORKS.nearest(s,m))];
+// 戻り値：狩人に当たったか
 function hurt(power,kind,fx,fz,p){
  const damage=power*level.atk;
  if(p.id==='core')hurtCore(damage);
  else if(p.work)WORKS.damage(p.work,damage);
- else if(p.id===transport.id)hDamage(damage,kind,fx,fz);
- else transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});
+ else if(p.id===transport.id)return hDamage(damage,kind,fx,fz);
+ else{transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});return true} // よけたかは、仲間の画面で決まる
+ return false;
 }
 function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);GATE.hit()}
 
 // 櫓と罠がねらう相手
 function beasts(){
- const out=MOBS.list.filter(m=>!m.dead).map(m=>({x:m.x,z:m.z,r:m.d.r*m.scale,fly:Boolean(m.d.fly),hit:n=>MOBS.strike(m,n,null,false)}));
+ const out=MOBS.list.filter(m=>!m.dead).map(m=>({x:m.x,z:m.z,r:m.d.r*m.scale,fly:Boolean(m.d.fly)||MOBS.leaping(m),hit:n=>MOBS.strike(m,n,null,false)}));
  if(!M.dead)out.push({x:M.x,z:M.z,r:M.bodyR*1.3,hit:n=>mDamage(n,'body')});
  return out;
 }

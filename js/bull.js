@@ -1,10 +1,11 @@
 // 四つ足の大型獣の体（GLBの形を骨組みに付ける）と動き。狩場の大型獣は stages.js で決まる
-import {T,V,P,clamp,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.6.0';
-import {M} from './state.js?v=0.6.0';
-import {boss,stage} from './stages.js?v=0.6.0';
-import {MOVES} from './boss-moves.js?v=0.6.0';
-import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.6.0';
-const QV='?v=0.6.0';
+import {T,V,P,clamp,toon,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.7.0';
+import {M} from './state.js?v=0.7.0';
+import {boss,stage} from './stages.js?v=0.7.0';
+import {MOVES} from './boss-moves.js?v=0.7.0';
+import {hinge as crocHinge,separateCrocJaw} from './croc-jaw.js?v=0.7.0';
+import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.7.0';
+const QV='?v=0.7.0';
 function loadImg(src){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);ok({w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data})};im.onerror=ng;im.src=src})}
 function imgBox(I){let x0=I.w,x1=0,y0=I.h,y1=0;for(let y=0;y<I.h;y+=2)for(let x=0;x<I.w;x+=2){const i=(y*I.w+x)*4;if(Math.min(I.d[i],I.d[i+1],I.d[i+2])<235){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}return{x0,x1,y0,y1}}
 // 絵をそのまま貼る（頂点の色ではなく、画素の細かさで投影する）。texB が無いときは texF だけ
@@ -30,6 +31,12 @@ export function mkBullClips(rig){const B=MB;
  makeGrasslandClips(rig,B,1);
  // 表（boss-moves.js）の動き
  for(const move of MOVES[stage.boss])if(!move.old)MCL[move.id]=clip(rig,B,move.keys||[[0,{}],[move.dur,{}]]);
+ if(stage.boss==='swamp_croc'){
+  MCL.crocBite=clip(rig,B,[[0,{}],[.46,{neck:[-.18,0,0],head:[-.10,0,0],jaw:[.71,0,0],_r:[-.11,-.22,0]},'out'],
+   [.62,{head:[.12,0,0],jaw:[.03,0,0],_r:[-.08,.30,0]},'in2'],[1.18,{}]],{hit:[.54,.73],move:[[.43,.66,1.65]]});
+  MCL.crocSweep=clip(rig,B,[[0,{}],[.53,{neck:[0,-.24,0],tail1:[0,.62,0],tail2:[0,.32,0]},'out'],
+   [.74,{neck:[0,.20,0],tail1:[0,-.83,0],tail2:[0,-.40,0]},'in2'],[.92,{tail1:[0,-.62,0],tail2:[0,-.31,0]},'out'],[1.40,{}]],{hit:[.55,.92]});
+ }
  MCL.roar=clip(rig,B,[[0,{}],[0.5,{neck:[-0.05,0,0],head:[0.35,0,0],jaw:[0.15,0,0],_r:[0.06,0,0],fUL:[0.15,0,0],fUR:[0.15,0,0]},'out'],
   [0.75,{neck:[-0.7,0,0],head:[-0.35,0,0],jaw:[0.85,0,0],tail1:[-0.2,0,0],_r:[-0.1,0,-0.1],bUL:[0.1,0,0],bUR:[0.1,0,0],fUL:[-0.15,0,0.12],fUR:[-0.15,0,-0.12]},'out2'],
   [2.0,{neck:[-0.65,0,0],head:[-0.3,0,0],jaw:[0.9,0,0],tail1:[-0.1,0,0],_r:[-0.1,0,-0.1],bUL:[0.1,0,0],bUR:[0.1,0,0],fUL:[-0.15,0,0.12],fUR:[-0.15,0,-0.12]}],[2.5,{}]],{shout:0.7,shoutEnd:2.0});
@@ -48,7 +55,12 @@ export function mkBullClips(rig){const B=MB;
  MCL.flinch=clip(rig,B,[[0,{}],[0.15,{neck:[-0.25,0.55,0],head:[0,0.4,0.45],jaw:[0.5,0,0],fLL:[0.7,0,0],fLR:[0.3,0,0],_r:[-0.15,0,0.05]},'out'],
   [0.6,{neck:[0.3,-0.45,0],head:[0.1,-0.3,-0.3],jaw:[0.3,0,0],fLR:[0.6,0,0],fLL:[0.2,0,0],_r:[-0.2,-0.2,0.04]},'io'],[1.4,{}]]);
  const fold={neck:[0.85,0,0],head:[0.35,0,0],jaw:[0.25,0,0],fUL:[-1.35,0,0.1],fLL:[2.4,0,0],fUR:[-1.35,0,-0.1],fLR:[2.4,0,0],bUL:[1.0,0,0.15],bLL:[-2.2,0,0],bUR:[1.0,0,-0.15],bLR:[-2.2,0,0],tail1:[-1.3,0,0]};
- MCL.die=clip(rig,B,[[0,{}],[0.5,{neck:[-0.5,0,0],head:[-0.2,0,0],jaw:[0.8,0,0],_r:[0,0,-0.15]},'out'],[1.4,Object.assign({},fold,{_r:[-1.3,0,0.06]}),'in2'],[1.6,Object.assign({},fold,{_r:[-1.22,0,0.05]})],[3,Object.assign({},fold,{_r:[-1.25,0,0.05]})]])}
+ MCL.die=clip(rig,B,[[0,{}],[0.5,{neck:[-0.5,0,0],head:[-0.2,0,0],jaw:[0.8,0,0],_r:[0,0,-0.15]},'out'],[1.4,Object.assign({},fold,{_r:[-1.3,0,0.06]}),'in2'],[1.6,Object.assign({},fold,{_r:[-1.22,0,0.05]})],[3,Object.assign({},fold,{_r:[-1.25,0,0.05]})]])
+ // ワニは背が低いので、口を開けて腹ばいに伸びる
+ if(stage.boss==='swamp_croc'){
+  const flat={neck:[.04,.18,0],head:[-.02,.1,.12],jaw:[.3,0,0],fUL:[-.75,0,.35],fLL:[.5,0,0],fUR:[-.75,0,-.35],fLR:[.5,0,0],bUL:[.75,0,.35],bLL:[-.5,0,0],bUR:[.75,0,-.35],bLR:[-.5,0,0],tail1:[-.1,.3,0],tail2:[-.1,.35,0]};
+  MCL.die=clip(rig,B,[[0,{}],[.5,{neck:[-.5,0,0],head:[-.2,0,0],jaw:[.8,0,0],_r:[0,0,-.15]},'out'],[1.4,{...flat,_r:[-.36,0,.04]},'in2'],[1.6,{...flat,_r:[-.3,0,.03]}],[3,{...flat,_r:[-.34,0,.03]}]]);
+ }}
 function makeGrasslandClips(rig,base,tempo){
  const animated=(keys,impact,extra={})=>clip(rig,base,
   keys.map(([time,...pose])=>[time*tempo,...pose]),{impact:impact*tempo,...extra});
@@ -80,7 +92,7 @@ export function bullGait(out,ph,amp,kind){ // kind:'walk'|'gallop'
  for(const [u,l,f] of [['fUL','fLL',1],['fUR','fLR',1],['bUL','bLL',0],['bUR','bLR',0]]){const q=(ph+offs[u])*Math.PI*2,s=Math.sin(q),c=Math.cos(q);
   o[u]=[-(g?0.75:0.42)*amp*s+(f?0:0.05),0,0];o[l]=[(f?1:0.7)*(g?1.5:0.9)*amp*Math.max(0,c)+(f?0.05:0.1),0,0]}
  const q2=ph*Math.PI*4,q1=ph*Math.PI*2;
- o.neck=[MB.neck[0]+(g?0.45:0)+0.06*amp*Math.sin(q2),0,0];o.head=[MB.head[0]+(g?0.15:0),0,0];o.tail1=[g?-0.3:-0.95,0.3*Math.sin(q1),0];o.tail2=[-0.3,0.2*Math.sin(q1-1),0];
+ o.neck=[MB.neck[0]+(g?0.45:0)+0.06*amp*Math.sin(q2),0,0];o.head=[MB.head[0]+(g?0.15:0),0,0];const low=stage.boss==='swamp_croc';o.tail1=[low?-.05:g?-0.3:-0.95,0.3*Math.sin(q1),0];o.tail2=[low?0:-0.3,0.2*Math.sin(q1-1),0]; // ワニの尾は地面と平ら
  o._r=g?[0.1*Math.sin(q1+1)-0.05,0,0.07*Math.sin(q1)*amp]:[0.05*amp*Math.cos(q2),0,0];return P(M.rig,o)}
 
 
@@ -152,21 +164,25 @@ export async function buildSkinnedBull(){
  const o=new T.Group(),pv=[0,legTop,HZ],pivot=joint('pivot',o,...pv),body=joint('body',pivot,-pv[0],-pv[1],-pv[2]),J={},W={};
  const put=(nm,parent,w)=>{W[nm]=V(...w);const pw=parent===body?V(0,0,0):W[parent.name];J[nm]=joint(nm,parent,w[0]-pw.x,w[1]-pw.y,w[2]-pw.z);return J[nm]};
  put('torso',body,[0,midY,midZ]);
- const mouthCfg=MOUTHS[stage.boss];
+ const croc=stage.boss==='swamp_croc',mouthCfg=MOUTHS[stage.boss];
  const neckW=[0,Math.max(midY,hy)+0.1,FZ-0.15];const bone=(name,at)=>mouthCfg?.bones?[0,mouthCfg.bones[name][1],mouthCfg.bones[name][0]]:at;
  if(mouthCfg?.bones)[hz,hy]=mouthCfg.bones.head;
  put('neck',J.torso,bone('neck',neckW));put('head',J.neck,bone('head',[0,hy+0.05,hz-0.25]));
- put('jaw',J.head,mouthCfg?hingeOf(mouthCfg):[0,hy-0.35,hz]);
+ put('jaw',J.head,croc?crocHinge.toArray():mouthCfg?hingeOf(mouthCfg):[0,hy-0.35,hz]);
  for(const [u,l,f] of [['fUL','fLL','fL'],['fUR','fLR','fR'],['bUL','bLL','bL'],['bUR','bLR','bR']]){put(u,J.torso,[F[f][0],legTop,F[f][1]]);put(l,J[u],[F[f][0],legTop*0.48,F[f][1]])}
- put('tail1',J.torso,[0,top-(top-belly)*0.25,zmin+0.45]);put('tail2',J.tail1,[0,top-(top-belly)*0.6,zmin+0.15]);
+ if(croc){const root=HZ-.23;put('tail1',J.torso,[0,top*.52,root]);put('tail2',J.tail1,[0,top*.43,(root+zmin)*.5])}
+ else{put('tail1',J.torso,[0,top-(top-belly)*0.25,zmin+0.45]);put('tail2',J.tail1,[0,top-(top-belly)*0.6,zmin+0.15])}
  o.updateMatrixWorld(true);
  const seg={torso:[V(0,midY,HZ-0.2),V(0,midY,FZ+0.1)],neck:[W.neck.clone(),W.head.clone()],head:[W.head.clone(),V(0,hy,zmax)],jaw:[W.jaw.clone(),W.jaw.clone()],tail1:[W.tail1.clone(),W.tail2.clone()],tail2:[W.tail2.clone(),V(0,belly,zmin)]};
  for(const [u,l] of [['fUL','fLL'],['fUR','fLR'],['bUL','bLL'],['bUR','bLR']]){seg[u]=[W[u].clone(),W[l].clone()];seg[l]=[W[l].clone(),V(W[l].x,0,W[l].z)]}
+ // ワニは口の線で上下に切り、下あごを別の形にする
+ const split=croc?separateCrocJaw(geo):null;if(split){geo.dispose();geo=split.upper;pos=geo.attributes.position;n=pos.count}
  let mouth=null;
  if(mouthCfg){mouth=openMouth(geo,mouthCfg);geo.dispose();geo=mouth.geometry;pos=geo.attributes.position;n=pos.count}
  const BN=['torso',...MN],bones=BN.map(nm=>J[nm]),bi=new Uint16Array(n*4),bw=new Float32Array(n*4),p=V(),ab=V(),ap=V();
  const dseg=nm=>{const [s0,s1]=seg[nm];ab.subVectors(s1,s0);ap.subVectors(p,s0);const L=ab.lengthSq(),t=L?clamp(ap.dot(ab)/L,0,1):0;return ap.addScaledVector(ab,-t).length()};
  for(let i=0;i<n;i++){p.fromBufferAttribute(pos,i);const c=[];
+  if(croc&&p.z>=crocHinge.z-1e-5){bi[i*4]=BN.indexOf('head');bw[i*4]=1;continue}
   BN.forEach((nm,j)=>{if(nm==='jaw')return;const leg=/^[fb][UL][LR]$/.test(nm);
    if(leg){const front=nm[0]==='f',left=nm[2]==='L';if(p.y>legTop+0.15||(front?p.z<midZ:p.z>midZ)||(left?p.x<-0.05:p.x>0.05))return}
    if((nm==='neck'||nm==='head')&&p.z<FZ-0.3)return;if(nm.startsWith('tail')&&p.z>HZ-0.15)return;
@@ -178,7 +194,15 @@ export async function buildSkinnedBull(){
  const skel=new T.Skeleton(bones),sm=new T.SkinnedMesh(geo,material);sm.castShadow=true;sm.frustumCulled=false;o.add(sm);sm.bind(skel,sm.matrixWorld);
  let inside=null;
  if(mouth){material.side=T.DoubleSide;inside=insideMesh(mouth.inside,BN.indexOf('head'),BN.indexOf('jaw'));o.add(inside);inside.bind(skel,sm.matrixWorld)}
+ if(split){
+  const dark=new T.MeshBasicMaterial({color:0x39201e,side:T.DoubleSide}),attach=(geometry,mat,parent)=>{const m=new T.Mesh(geometry.translate(-W[parent].x,-W[parent].y,-W[parent].z),mat);J[parent].add(m);return m};
+  attach(split.lower,material,'jaw').castShadow=true;attach(split.inside.clone(),dark,'head');attach(split.inside,dark,'jaw');
+  const cone=new T.ConeGeometry(.022,.073,5),ivory=toon(0xd8c9a0);
+  for(const [x,y,z] of split.teeth)for(const parent of ['head','jaw']){
+   const upper=parent==='head',tooth=new T.Mesh(cone,ivory);tooth.position.set(x-W[parent].x,y-W[parent].y+(upper?-.025:.023),z-W[parent].z+(upper?0:.022));if(upper)tooth.rotation.z=Math.PI;J[parent].add(tooth);
+  }
+ }
  if(!model){const ol=new T.SkinnedMesh(geo,olMat(0.025));ol.frustumCulled=false;o.add(ol);ol.bind(skel,sm.matrixWorld);}
  // 目（怒ると赤く光る）
  const eyes=[];for(const x of[-1,1]){const e=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xffd040,transparent:true,opacity:0}));e.name='eye';e.scale.setScalar(0.06);e.position.set(x*0.42,0.12,0.25);const at=mouthCfg?.eyes;if(at){e.scale.setScalar(at[3]);e.position.set(x*at[0]+(at[4]||0),at[1]-W.head.y,at[2]+x*(at[5]||0)-W.head.z)}J.head.add(e);eyes.push(e)}
- return {o,pivot,body,J,rig:{J,names:MN,n:MN.length},bx:-pv[0],by:-pv[1],bz:-pv[2],skinned:true,mouth:mouthCfg&&(m=>{const nod=mouthCfg.nod||1;m.J.neck.rotation.x*=nod;m.J.head.rotation.x*=nod;m.J.jaw.rotation.x*=mouthCfg.gain;inside.setOpen(m.J.jaw.rotation.x)}),mouthPoint:mouthCfg&&(()=>J.jaw.localToWorld(V(0,mouthCfg.floor*-.4,(zmax-W.jaw.z)*.45))),FZ,HZ,LX,midY,midZ,bodyR:(top-belly)*0.62,headZ:hz-W.head.z,tailTip:W.tail2.z-zmin}}
+ return {o,pivot,body,J,rig:{J,names:MN,n:MN.length},bx:-pv[0],by:-pv[1],bz:-pv[2],skinned:true,mouth:mouthCfg&&(m=>{const nod=mouthCfg.nod||1;m.J.neck.rotation.x*=nod;m.J.head.rotation.x*=nod;m.J.jaw.rotation.x*=mouthCfg.gain;inside.setOpen(m.J.jaw.rotation.x)}),mouthPoint:croc?()=>J.jaw.localToWorld(V(0,.08,(zmax-W.jaw.z)*.6)):mouthCfg&&(()=>J.jaw.localToWorld(V(0,mouthCfg.floor*-.4,(zmax-W.jaw.z)*.45))),FZ,HZ,LX,midY,midZ,bodyR:(top-belly)*0.62,headZ:hz-W.head.z,tailTip:W.tail2.z-zmin}}

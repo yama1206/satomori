@@ -1,12 +1,12 @@
 // 描く道具・景色・カメラ
-import {T,V,rnd,wrapA} from './kit.js?v=0.6.0';
-import {H,M,view,scene,cam,$} from './state.js?v=0.6.0';
-import {aimPoint,updAim} from './combat.js?v=0.6.0';
-import {arena} from './arena.js?v=0.6.0';
-import {FrameQuality} from './multiplayer-perf.js?v=0.6.0';
-import {stageId} from './stages.js?v=0.6.0';
-import {buildGate} from './gate.js?v=0.6.0';
-import {light} from './device.js?v=0.6.0';
+import {T,V,rnd,wrapA} from './kit.js?v=0.7.0';
+import {H,M,view,scene,cam,$} from './state.js?v=0.7.0';
+import {aimPoint,updAim} from './combat.js?v=0.7.0';
+import {arena} from './arena.js?v=0.7.0';
+import {FrameQuality} from './multiplayer-perf.js?v=0.7.0';
+import {stageId} from './stages.js?v=0.7.0';
+import {buildGate} from './gate.js?v=0.7.0';
+import {light} from './device.js?v=0.7.0';
 
 export const renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
 const lite=light(),quality=new FrameQuality(Math.min(1.5,devicePixelRatio||1),lite?.6:.7);
@@ -16,7 +16,7 @@ new ResizeObserver(resize).observe($('c'));resize(); // 向きを変えた時も
 
 export let STAGE=null,FIELD=null,GATE=null;
 export async function buildScene(){
- const {buildStage}=await import(`./field-${stageId}.js?v=0.6.0`);
+ const {buildStage}=await import(`./field-${stageId}.js?v=0.7.0`);
  STAGE=buildStage({T,scene,lite});if(lite)scene.userData.sun.shadow.mapSize.set(1024,1024);arena.field=FIELD=STAGE.field;GATE=buildGate(scene,FIELD);
 }
 // 起伏は見た目だけ。画面に重ねる文字も同じだけ持ち上げる

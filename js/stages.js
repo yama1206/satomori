@@ -1,5 +1,5 @@
 // 狩場と難しさの表。場所を増やす時は、ここと field-map.js の形、field-◯◯.js の景色を足す
-// waves：波ごとの獣の数。boss はその波に大型獣が来る。lanes は獣が来る道の番号（なければ 0 と 1）
+// waves：波ごとの獣の数。boss はその波に大型獣が来る。lanes は獣が来る道の番号（なければ 0 と 1）。from は獣が来る所（なければ森）
 export const STAGES={
  meadow:{name:'里の草原',boss:'meadow_bull',waves:[
   {field_rat:6,slime:3},
@@ -15,11 +15,19 @@ export const STAGES={
   {forest_wolf:9,worker_bee:8,beetle:4,lanes:[0,1,2]},
   {forest_wolf:6,worker_bee:5,beetle:2,boss:true,lanes:[0,1,2]},
  ]},
+ swamp:{name:'霧の沼地',from:'沼',boss:'swamp_croc',waves:[
+  {leech:5,poison_frog:2},
+  {leech:6,poison_frog:4,spore_mushroom:1},
+  {leech:8,poison_frog:5,spore_mushroom:3,lanes:[0,1,2]},
+  {leech:10,poison_frog:8,spore_mushroom:4,lanes:[0,1,2]},
+  {leech:8,poison_frog:5,spore_mushroom:2,boss:true,lanes:[0,1,2]},
+ ]},
 };
 // 大型獣。charge は突進の速さと痛さ（pounce があると飛びかかり）、voice は声の高さと吠え声
 export const BOSSES={
  meadow_bull:{name:'暴角獣',height:3,hp:6500,voice:{pitch:1,roar:'roar'}},
  wolf:{name:'古狼',model:'img/3d/bosses/wolf.glb',height:2.3,hp:5600,quick:1.35,charge:{windup:.64,dashSpeed:17,damage:38,pounce:.74},voice:{pitch:1.35,roar:'howl'}},
+ swamp_croc:{name:'沼喰いワニ',model:'img/3d/bosses/swamp_croc.glb',height:1.45,hp:6200,quick:1.15,voice:{pitch:.78,roar:'roar'}},
 };
 // 獣の体力・攻撃・数と、最初の木材
 export const LEVELS={
