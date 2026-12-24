@@ -1,4 +1,4 @@
-import {keepPoint,runLength} from './arena.js?v=0.5.0';
+import {keepPoint,runLength} from './arena.js?v=0.6.0';
 
 export const LABELS={
   roar:'咆哮',stomp:'踏みつけ',butt:'振りかぶり攻撃',cprep:'突進',

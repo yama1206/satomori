@@ -1,27 +1,28 @@
 // 部屋の中の戦い：大型獣の攻撃の判定と、位置・姿勢・守りの様子のやりとり
-import {T,setAct,clamp} from './kit.js?v=0.5.0';
-import {H,M,$,scene,online,loadout} from './state.js?v=0.5.0';
-import {lookOf} from './loadout.js?v=0.5.0';
-import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.5.0';
-import {BossTelegraph} from './boss-telegraph.js?v=0.5.0';
-import {BossEffects} from './boss-effects.js?v=0.5.0';
-import {VisualSnapshots} from './multiplayer-perf.js?v=0.5.0';
-import {PartyLooks,packPose} from './party-look.js?v=0.5.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.5.0';
-import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.5.0';
-import {hideBoss,mDamage} from './boss.js?v=0.5.0';
-import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.5.0';
-import {FIELD,placeCamera} from './stage.js?v=0.5.0';
-import {dust,ring,shake} from './fx.js?v=0.5.0';
-import {sfx} from './sound.js?v=0.5.0';
-import {syncMates} from './mates.js?v=0.5.0';
-import {hold} from './arena.js?v=0.5.0';
-import {newRound} from './rounds.js?v=0.5.0';
+import {T,setAct,clamp} from './kit.js?v=0.6.0';
+import {H,M,$,scene,online,loadout,weapon} from './state.js?v=0.6.0';
+import {lookOf} from './loadout.js?v=0.6.0';
+import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.6.0';
+import {BossTelegraph} from './boss-telegraph.js?v=0.6.0';
+import {BossEffects} from './boss-effects.js?v=0.6.0';
+import {VisualSnapshots} from './multiplayer-perf.js?v=0.6.0';
+import {PartyLooks,packPose} from './party-look.js?v=0.6.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.6.0';
+import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.6.0';
+import {hideBoss,mDamage} from './boss.js?v=0.6.0';
+import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.6.0';
+import {FIELD,placeCamera} from './stage.js?v=0.6.0';
+import {dust,ring,shake} from './fx.js?v=0.6.0';
+import {sfx} from './sound.js?v=0.6.0';
+import {syncMates} from './mates.js?v=0.6.0';
+import {hold} from './arena.js?v=0.6.0';
+import {newRound} from './rounds.js?v=0.6.0';
 
 export let authority,localBattle,transport,snapshot=null,drawn=null;
 let looks=null,telegraph,effects,sendClock=0,sendPhase='',controlSequence=0,round=null;
+const SILENT=10000; // 便りがこれだけ途切れた仲間は、いない人として進める（ミリ秒）
 const frames=new VisualSnapshots();
-const myState=()=>({x:H.x,z:H.z,hp:H.hp,yaw:H.yaw}),myPose=()=>online&&H.J?packPose(H,HN):null;
+const myState=()=>({x:H.x,z:H.z,hp:H.hp,maxHp:H.maxHp,yaw:H.yaw,lure:weapon.lure}),myPose=()=>online&&H.J?packPose(H,HN):null;
 
 function takeHit(attack,area,progress){
  if(attack.kind==='roar'){
@@ -73,7 +74,7 @@ export const updateMyState=()=>authority.updatePlayer(transport.id,{...myState()
 export function syncBattle(dt){
  sendClock+=dt;looks?.update(dt);
  if(authority){
-  updateMyState();
+  updateMyState();authority.dropSilent(SILENT);
   const frame=authority.snapshot({x:M.x,z:M.z,yaw:M.yaw,y:M.y,t:M.t,ph:M.ph,act:M.act,hp:M.hp,maxHp:M.maxHp,dead:Boolean(M.dead),deadT:M.deadT,rage:M.rage,pose:Array.from(M.pose),round:def.round});
   localBattle.receive(frame);
   if(online){

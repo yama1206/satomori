@@ -1,9 +1,9 @@
 // 操作：コントローラー（標準）と、キーボード＋マウス
-import {I,view,MOVESET,$} from './state.js?v=0.5.0';
-import {activePad,padDown,padStick} from './pad-nav.js?v=0.5.0';
-import {audio,silent} from './sound.js?v=0.5.0';
-import {touch} from './device.js?v=0.5.0';
-import {lookUp} from './combat.js?v=0.5.0';
+import {I,view,MOVESET,$} from './state.js?v=0.6.0';
+import {activePad,padDown,padStick} from './pad-nav.js?v=0.6.0';
+import {audio,silent} from './sound.js?v=0.6.0';
+import {touch} from './device.js?v=0.6.0';
+import {lookUp} from './combat.js?v=0.6.0';
 
 const PAD={roll:0,cir:1,sheathe:2,tri:3,build:4,dash:5,aim:6,r2:7,menu:9,run:10,lock:11,up:12,down:13,left:14,right:15};
 const KEYS={roll:['Space'],cir:['Mouse2'],sheathe:['KeyR'],tri:['Mouse0'],build:['KeyB'],dash:['ShiftLeft','ShiftRight'],aim:['KeyV'],r2:['KeyC'],menu:['Escape'],run:[],lock:['KeyT'],

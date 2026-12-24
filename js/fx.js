@@ -1,9 +1,9 @@
 // 演出：粒・輪・剣の軌跡・ダメージの数字
-import {T,V,rnd,gtex} from './kit.js?v=0.5.0';
-import {H,view,scene,$} from './state.js?v=0.5.0';
-import {HC} from './clips.js?v=0.5.0';
-import {sfx} from './sound.js?v=0.5.0';
-import {onScreen} from './stage.js?v=0.5.0';
+import {T,V,rnd,gtex} from './kit.js?v=0.6.0';
+import {H,view,scene,$} from './state.js?v=0.6.0';
+import {HC} from './clips.js?v=0.6.0';
+import {sfx} from './sound.js?v=0.6.0';
+import {onScreen} from './stage.js?v=0.6.0';
 export const shake=a=>{view.shake=Math.max(view.shake,a)};
 // ---------- 演出（粒・輪・剣の軌跡） ----------
 const FX=[];const fxGeoS=new T.SphereGeometry(1,8,6),ringG=new T.RingGeometry(0.85,1,48).rotateX(-Math.PI/2),roarG=new T.SphereGeometry(1,24,16);

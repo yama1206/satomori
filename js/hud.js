@@ -1,16 +1,17 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.5.0';
-import {H,M,$,ranged} from './state.js?v=0.5.0';
-import {boss as beast,stage} from './stages.js?v=0.5.0';
-import {FIELD,onScreen} from './stage.js?v=0.5.0';
-import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.5.0';
-import {KINDS} from './structures.js?v=0.5.0';
-import {BOONS} from './boons.js?v=0.5.0';
-import {RESPAWN} from './hunter.js?v=0.5.0';
-import {device} from './input.js?v=0.5.0';
-import {padName} from './pad-nav.js?v=0.5.0';
-import {run} from './rounds.js?v=0.5.0';
-import {snapshot,transport} from './battle.js?v=0.5.0';
+import {V} from './kit.js?v=0.6.0';
+import {H,M,$,mode,online,ranged,weapon} from './state.js?v=0.6.0';
+import {boss as beast,stage} from './stages.js?v=0.6.0';
+import {FIELD,onScreen} from './stage.js?v=0.6.0';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.6.0';
+import {KINDS} from './structures.js?v=0.6.0';
+import {BOONS} from './boons.js?v=0.6.0';
+import {RESPAWN} from './hunter.js?v=0.6.0';
+import {device} from './input.js?v=0.6.0';
+import {padName} from './pad-nav.js?v=0.6.0';
+import {run} from './rounds.js?v=0.6.0';
+import {snapshot,transport} from './battle.js?v=0.6.0';
+import {COLORS} from './body.js?v=0.6.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';
@@ -44,9 +45,29 @@ function drawMap(){
  }
  for(const m of MOBS.list)if(!m.dead)dot(m.x,m.z,5,'#e84a34');
  if(!M.dead)dot(M.x,M.z,11,'#c01c1c');
- for(const p of snapshot?.players||[])if(p.id!==transport.id&&!p.dead)dot(p.x,p.z,7,'#6cc4ff');
+ for(const p of snapshot?.players||[])if(p.id!==transport.id&&!p.dead)dot(p.x,p.z,7,COLORS[p.id]);
  g.save();g.translate(X(H.x),Y(H.z));g.rotate(-H.yaw);g.fillStyle='#fff';g.strokeStyle='#143a66';g.lineWidth=3;
  g.beginPath();g.moveTo(0,14);g.lineTo(9,-9);g.lineTo(0,-4);g.lineTo(-9,-9);g.closePath();g.stroke();g.fill();g.restore();
+}
+
+// ---------- 共に戦う仲間：色・体力・準備 ----------
+const PARTY=4,rows=new Map();
+function drawParty(){
+ const players=[...snapshot?.players||[]].sort((a,b)=>a.id.localeCompare(b.id));
+ for(const [id,row] of rows)if(!players.some(p=>p.id===id)){row.el.remove();rows.delete(id)}
+ for(const p of players){
+  let row=rows.get(p.id);
+  if(!row){
+   const el=document.createElement('div'),name=document.createElement('b'),bar=document.createElement('div'),fill=document.createElement('i'),note=document.createElement('span');
+   bar.className='bar';fill.style.background=COLORS[p.id];name.style.color=COLORS[p.id];name.textContent=p.id.toUpperCase();
+   bar.append(fill);el.append(name,bar,note);rows.set(p.id,row={el,fill,note});
+   $('party').append(...[...rows].sort(([a],[b])=>a.localeCompare(b)).map(([,r])=>r.el));
+  }
+  const text=p.dead?'力尽きた':def.phase==='prep'&&def.ready.includes(p.id)?'準備OK':p.id===transport.id?'あなた':'';
+  row.fill.style.width=Math.min(100,p.hp/p.maxHp*100)+'%';row.el.classList.toggle('dead',p.dead);
+  if(row.note.textContent!==text)row.note.textContent=text;
+ }
+ put('partycount',`狩人 ${players.length}／${PARTY}人`+(players.length<PARTY&&mode.endsWith('host')?'　番号を伝えると入れます':''));
 }
 
 // ---------- 操作の説明 ----------
@@ -61,12 +82,12 @@ const buildHelp=()=>pad()?'十字←→ 種類　× 置く　□ 片付ける（
 export function drawHud(dt,build){
  wide('hpfill',H.hp/H.maxHp);H.hpR+=(H.hp-H.hpR)*Math.min(1,dt*2);wide('hpold',H.hpR/H.maxHp);wide('stfill',H.st/100);
  wide('corefill',def.core/CORE_MAX);put('coretext','里の門　'+Math.ceil(def.core));$('core').classList.toggle('danger',def.core<CORE_MAX*.3);
- put('wood','木材 '+def.wood);
+ put('wood','木材 '+def.wood);show('lure',def.phase==='wave');put('lure',`引き付け ${def.lured[transport.id]||0}／${weapon.lure}匹`);if(online)drawParty();
  const last=def.wave===stage.waves.length,mates=snapshot?.players.length||1;
  put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${stage.waves.length}`);
  if(def.phase==='prep'){
   const ready=def.ready.includes(transport.id),key=pad()?'十字↑':'Enter';
-  put('state',(waiting()?'仲間を待っています':'次の波まで '+Math.max(0,Math.ceil(def.timer))+'秒')+(mates>1?`　準備 ${def.ready.length}／${mates}`:'')+`　${key} で${ready?'取り消し':'準備完了'}`);
+  put('state',(waiting()?(mates>1?'全員の準備ができたら始まります':'仲間を待っています'):'次の波まで '+Math.max(0,Math.ceil(def.timer))+'秒')+(mates>1?`　準備 ${def.ready.length}／${mates}`:'')+`　${key} で${ready?'取り消し':'準備完了'}`);
  }else put('state',def.phase==='wave'?'残りの獣 '+def.left:'');
  const next=def.phase==='prep'&&!run.choices;show('next',next);if(next)put('next','次に来る獣：'+(last?beast.name+'・':'')+forecast(mates));
  const boss=!M.dead;show('boss',boss);if(boss)wide('bossfill',M.hp/M.maxHp);

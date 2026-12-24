@@ -19,7 +19,7 @@ export function saveVolume(v){try{localStorage.setItem(KEY,v)}catch{}if(master)m
 export const ear={x:0,z:0,yaw:0};
 let AC=null,master=null,playing=0;const files=new Map(),sounds=new Map(),before=new Map(),last=new Map(),loops=new Map();
 
-const url=name=>`snd/${name}.mp3?v=0.5.0`;
+const url=name=>`snd/${name}.mp3?v=0.6.0`;
 const get=name=>fetch(url(name)).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).catch(error=>{console.warn('音を読み込めませんでした',name,error);return null});
 // 先に読んでおき、音を出せるようになったら使える形に直す
 export function loadSounds(names=[...Object.keys(BANK),...Object.keys(LOOPS)]){

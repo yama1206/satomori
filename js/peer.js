@@ -1,6 +1,7 @@
-const PROTOCOL = 3; // 狩場の形や送る中身を変えたら上げる（違う版どうしはつながらない）
+const PROTOCOL = 4; // 狩場の形や送る中身を変えたら上げる（違う版どうしはつながらない）
 // Low-latency state channel is enabled by default; netfast=0 selects reliable-only mode.
 const fastEnabled=()=>new URLSearchParams(location.search).get('netfast')!=='0';
+const SEATS = ['p2','p3','p4']; // 部屋の主（p1）を入れて4人まで
 const PREFIX = 'satomori-room-';
 const PEER_LIBS = [
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',
@@ -139,7 +140,7 @@ async function hostRoom(Peer,bossId,fixedCode) {
   const transport=endpoint('p1',(message,options)=>{for(const conn of links.values())sendPeer(conn,message,options)},()=>sampleLinks(links));
   peer.on('connection',conn=>{
     conn.on('open',()=>{
-      const id=['p2','p3','p4','p5'].find(candidate=>!links.has(candidate));
+      const id=SEATS.find(candidate=>!links.has(candidate));
       if(conn.metadata?.version!==PROTOCOL||!id){
         conn.send({type:'rejected',reason:id?'ゲームのバージョンが異なります。':'部屋が満員です。'});
         setTimeout(()=>conn.close(),300);
@@ -176,7 +177,7 @@ async function guestRoom(Peer,code) {
       conn.on('data',message=>{
         if(transport){readPeer(conn,message,value=>transport.message('p1',value));return}
         if(message?.type==='rejected'){fail(message.reason);return}
-        if(message?.type!=='welcome'||message.version!==PROTOCOL||!/^p[2-5]$/.test(message.id))return;
+        if(message?.type!=='welcome'||message.version!==PROTOCOL||!SEATS.includes(message.id))return;
         clearTimeout(timer);
         transport=endpoint(message.id,(data,options)=>sendPeer(conn,data,options),()=>sampleLinks([['p1',conn]]));
         if(fastEnabled()&&message.fastState===1)installFast(conn,'snapshot',value=>transport.message('p1',value));
@@ -205,7 +206,7 @@ function localRoom(mode,code,bossId,retry=0) {
     const members=new Set(),welcomed=new Map();
     const transport=endpoint('p1',data=>ch.postMessage({from:'p1',data}));
     ch.onmessage=({data:m})=>{
-      if(m.hello){if(welcomed.has(m.hello)){ch.postMessage({welcome:m.hello,id:welcomed.get(m.hello),bossId});return}const id=['p2','p3','p4','p5'].find(c=>!members.has(c));if(!id)return;members.add(id);welcomed.set(m.hello,id);ch.postMessage({welcome:m.hello,id,bossId});return}
+      if(m.hello){if(welcomed.has(m.hello)){ch.postMessage({welcome:m.hello,id:welcomed.get(m.hello),bossId});return}const id=SEATS.find(c=>!members.has(c));if(!id){ch.postMessage({full:m.hello});return}members.add(id);welcomed.set(m.hello,id);ch.postMessage({welcome:m.hello,id,bossId});return}
       if(m.bye){members.delete(m.bye);transport.leave(m.bye);return}
       if(m.from&&m.from!=='p1'&&!m.to)transport.message(m.from,m.data);
     };
@@ -218,6 +219,7 @@ function localRoom(mode,code,bossId,retry=0) {
     const call=()=>ch.postMessage({hello:nonce}),again=setInterval(call,500);
     const timer=setTimeout(()=>{clearInterval(again);ch.close();reject(new Error('部屋に接続できません。'))},5000+retry*1000);
     ch.onmessage=({data:m})=>{
+      if(m.full===nonce&&!transport){clearTimeout(timer);clearInterval(again);ch.close();reject(new Error('部屋が満員です。'));return}
       if(m.welcome===nonce){if(transport)return;clearTimeout(timer);clearInterval(again);const id=m.id;transport=endpoint(id,data=>ch.postMessage({from:id,data}));
         addEventListener('pagehide',()=>ch.postMessage({bye:id}));
         resolve({transport,bossId:m.bossId,code,close:()=>{ch.postMessage({bye:id});ch.close()}});return}

@@ -66,7 +66,7 @@ export class BossAuthority {
     transport.onMessage((from,message)=>{
       if(message?.type==='player'){
         const p=message.player,seq=message.sequence;
-        if(!p||![p.x,p.z,p.hp,p.yaw].every(Number.isFinite))return;
+        if(!p||![p.x,p.z,p.hp,p.maxHp,p.yaw].every(Number.isFinite))return;
         if(Number.isSafeInteger(seq)){
           if(seq<=(this.playerSequences.get(from)??0))return;
           this.playerSequences.set(from,seq);
@@ -79,13 +79,21 @@ export class BossAuthority {
         if(onStrike(from,message))this.strikeTimes.set(from,this.clock);
       }
     });
-    transport.onLeave(id=>{this.players.delete(id);this.strikeTimes.delete(id);this.playerSequences.delete(id)});
+    this.heard=new Map();
+    transport.onLeave(id=>{this.players.delete(id);this.heard.delete(id);this.strikeTimes.delete(id);this.playerSequences.delete(id)});
   }
 
   updatePlayer(id,player) {
-    if(!player||![player.x,player.z,player.hp,player.yaw].every(Number.isFinite))return;
-    this.players.set(id,{id,x:clamp(player.x,-this.limit,this.limit),z:clamp(player.z,-this.limit,this.limit),hp:clamp(player.hp,0,400),
-      yaw:player.yaw,dead:player.hp<=0,...(validPose(player.pose)?{pose:player.pose}:{})});
+    if(!player||![player.x,player.z,player.hp,player.maxHp,player.yaw].every(Number.isFinite))return;
+    this.heard.set(id,performance.now());
+    this.players.set(id,{id,x:clamp(player.x,-this.limit,this.limit),z:clamp(player.z,-this.limit,this.limit),hp:clamp(player.hp,0,400),maxHp:clamp(player.maxHp,1,400),
+      yaw:player.yaw,dead:player.hp<=0,lure:clamp(Math.round(player.lure)||0,0,12),...(validPose(player.pose)?{pose:player.pose}:{})});
+  }
+
+  // しばらく便りのない仲間（画面を閉じた、電波が切れた）は、いない人として進める。便りが来れば戻る
+  dropSilent(limit) {
+    const now=performance.now();
+    for(const id of this.players.keys())if(id!==HOST&&now-this.heard.get(id)>limit)this.players.delete(id);
   }
 
   target(x,z,locked=true) {

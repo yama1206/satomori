@@ -1,15 +1,15 @@
 // 設置物：トゲ罠・弓櫓・柵。働きはホストだけが計算し、姿は全員の画面で同じ列（pack）から作る
-import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.5.0';
-import {FIELD} from './stage.js?v=0.5.0';
-import {addFx,dust} from './fx.js?v=0.5.0';
-import {sfx} from './sound.js?v=0.5.0';
+import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.6.0';
+import {FIELD} from './stage.js?v=0.6.0';
+import {addFx,dust} from './fx.js?v=0.6.0';
+import {sfx} from './sound.js?v=0.6.0';
 
 export const KINDS={
  trap:{name:'トゲ罠',cost:25,r:1.5,text:'踏んだ獣を傷つける（14回で壊れる）。飛ぶ獣には効かない',uses:14,every:.8,damage:40},
  tower:{name:'弓櫓',cost:60,r:1.05,text:'近くの獣を矢で射る',hp:300,range:17,every:1.2,damage:34},
  fence:{name:'柵',cost:30,r:.35,half:2.3,text:'獣を足止めする。飛ぶ獣は越えてくる',hp:500},
 };
-const IDS=Object.keys(KINDS),LIMIT=24;
+const IDS=Object.keys(KINDS),LIMIT=32;
 const box=(o,size,color,pos,rot)=>part(o,new T.BoxGeometry(...size),color,pos,null,rot,.014);
 
 function model(kind){

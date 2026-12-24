@@ -1,4 +1,4 @@
-import {HAIR_PARTS,cleanHairAdjust,WHOLE_HAIR,cleanWholeHair} from '../lib/jsm/hunter/hair-adjust.js?v=0.5.0';
+import {HAIR_PARTS,cleanHairAdjust,WHOLE_HAIR,cleanWholeHair} from '../lib/jsm/hunter/hair-adjust.js?v=0.6.0';
 // 一緒に狩る仲間の見た目：装備・武器・性別と顔を知らせ合い、動き（姿勢）を小さな整数の列で送る。
 // 見た目だけに使う。体力・当たり・ダメージの計算には使わない。
 const SLOTS=['head','body','arm','waist','leg'];
@@ -23,7 +23,7 @@ export class PartyLooks{
    if(this.host&&message?.type==='look'){
     this.looks[from]=cleanLook(message.look);this.share();
    }else if(!this.host&&from==='p1'&&message?.type==='looks'&&message.looks&&typeof message.looks==='object'){
-    this.looks=Object.fromEntries(Object.entries(message.looks).filter(([id])=>/^p[1-5]$/.test(id)).map(([id,look])=>[id,cleanLook(look)]));
+    this.looks=Object.fromEntries(Object.entries(message.looks).filter(([id])=>/^p[1-4]$/.test(id)).map(([id,look])=>[id,cleanLook(look)]));
    }
   });
   transport.onLeave(id=>{delete this.looks[id]});
