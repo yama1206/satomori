@@ -54,7 +54,7 @@ export function startBattle(room,onDisconnect){
   authority=new BossAuthority(transport,(from,message)=>{
    const p=authority.players.get(from);
    if(M.dead||p.dead||Math.hypot(p.x-M.x,p.z-M.z)>(message.ranged?32:8))return false;
-   mDamage(message.damage,['head','leg'].includes(message.part)?message.part:'body');return true;
+   mDamage(message.damage,['head','leg'].includes(message.part)?message.part:'body',Number.isFinite(message.stun)?clamp(message.stun,0,200):0);return true;
   });
   authority.pick=bossTarget;authority.limit=Math.max(FIELD.size.x,FIELD.size.z);
  }

@@ -134,11 +134,12 @@ function moveStep(c,dt){
 }
 function mIdle(w){mStart('idle',0.3);M.wait=w*(M.rage?0.55:1)+rnd(0,0.4)}
 function moveClip(ch,c,dt){if(!c.move)return;const t0=ch.t-dt;for(const [a,b,dist] of c.move){const u0=clamp((t0-a)/(b-a),0,1),u1=clamp((ch.t-a)/(b-a),0,1),d=(EASE.sio(u1)-EASE.sio(u0))*dist;ch.x+=Math.sin(ch.yaw)*d;ch.z+=Math.cos(ch.yaw)*d}}
-export function mDamage(dmg,part){
+// stun：頭に当てた時、ひるみにだけ足す分（槌・盾打ち）
+export function mDamage(dmg,part,stun=0){
  if(M.dead)return;
- if(!authority){localBattle.sendState();transport.send({type:'strike',damage:dmg,part,ranged});return}
+ if(!authority){localBattle.sendState();transport.send({type:'strike',damage:dmg,part,ranged,stun});return}
  M.hp-=dmg;M.aggro=true;
- if(part==='head')M.headDmg+=dmg;M.anyDmg+=dmg;if(M.hp<M.maxHp*0.5)M.rage=true;
+ if(part==='head')M.headDmg+=dmg+stun;M.anyDmg+=dmg;if(M.hp<M.maxHp*0.5)M.rage=true;
  if(M.hp<=0){M.dead=true;mStart('die',0.2);return}
  if((M.headDmg>380||M.anyDmg>700)&&!['roar','flinch'].includes(M.act)){
   M.headDmg=0;M.anyDmg=0;mStart('flinch',0.08)

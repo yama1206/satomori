@@ -1,6 +1,6 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
 import {V} from './kit.js?v=0.6.0';
-import {H,M,$,mode,online,ranged,weapon} from './state.js?v=0.6.0';
+import {H,M,$,mode,online,ranged,weapon,MOVESET} from './state.js?v=0.6.0';
 import {boss as beast,stage} from './stages.js?v=0.6.0';
 import {FIELD,onScreen} from './stage.js?v=0.6.0';
 import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.6.0';
@@ -9,6 +9,7 @@ import {BOONS} from './boons.js?v=0.6.0';
 import {RESPAWN} from './hunter.js?v=0.6.0';
 import {device} from './input.js?v=0.6.0';
 import {padName} from './pad-nav.js?v=0.6.0';
+import {moveNames} from '../lib/jsm/hunter/hunter-moves.js?v=0.6.0';
 import {run} from './rounds.js?v=0.6.0';
 import {snapshot,transport} from './battle.js?v=0.6.0';
 import {COLORS} from './body.js?v=0.6.0';
@@ -71,18 +72,25 @@ function drawParty(){
 }
 
 // ---------- 操作の説明 ----------
+// 大剣と弓のほかの武器：技の名前から作る
+const R2={sword:'ガード',lance:'ガード（ガード中に△でカウンター）',dual:'鬼人化',tachi:'気刃斬り（続けて3段）',hammer:'長押しでため攻撃'};
+function otherHelp(p){
+ const [a,b,c]=moveNames(weapon.type),both=weapon.type==='dual'?'鬼人化中に乱舞':c;
+ const r2=p?R2[weapon.type]:R2[weapon.type].replace('△','左クリック');
+ return p?`△ ${a}　○ ${b}${both?'　△＋○ '+both:''}　R2 ${r2}　L2 集中`:`左クリック ${a}　右クリック ${b}${both?'　左＋右 '+both:''}　C ${r2}　V 集中`;
+}
 export function help(){
  const p=pad();
  const fight=ranged?(p?'△ 射る（長押しでため）　△＋○ 竜の一矢　L2 狙う':'左クリック 射る（長押しでため）　左＋右 竜の一矢　V 狙う'):
   (p?'△ ため斬り（長押し）　○ なぎ払い　R2 ガード　L2 集中':'左クリック ため斬り（長押し）　右クリック なぎ払い　C ガード　V 集中');
- return fight+(p?'　× 回避　□ 納刀　R1 走る（納刀中）　R3 大型獣を見る':'　Space 回避　R 納刀　Shift 走る（納刀中）　T 大型獣を見る');
+ return (['greatsword','bow'].includes(weapon.type)?fight:otherHelp(p))+(p?'　× '+(MOVESET.hop?'ステップ':'回避')+'　□ 納刀　R1 走る（納刀中）　R3 大型獣を見る':'　Space '+(MOVESET.hop?'ステップ':'回避')+'　R 納刀　Shift 走る（納刀中）　T 大型獣を見る');
 }
 const buildHelp=()=>pad()?'十字←→ 種類　× 置く　□ 片付ける（木材が半分戻る）　○ 戦いに戻る':'Q・E 種類　左クリック 置く　X 片付ける（木材が半分戻る）　B 戦いに戻る';
 
 export function drawHud(dt,build){
  wide('hpfill',H.hp/H.maxHp);H.hpR+=(H.hp-H.hpR)*Math.min(1,dt*2);wide('hpold',H.hpR/H.maxHp);wide('stfill',H.st/100);
  wide('corefill',def.core/CORE_MAX);put('coretext','里の門　'+Math.ceil(def.core));$('core').classList.toggle('danger',def.core<CORE_MAX*.3);
- put('wood','木材 '+def.wood);show('lure',def.phase==='wave');put('lure',`引き付け ${def.lured[transport.id]||0}／${weapon.lure}匹`);if(online)drawParty();
+ put('wood','木材 '+def.wood);show('lure',def.phase==='wave');put('lure',`引き付け ${def.lured[transport.id]||0}／${weapon.lure}匹`+(H.demon?'　鬼人化':'')+(H.perfectTime>0?'　見切り 攻撃アップ':''));if(online)drawParty();
  const last=def.wave===stage.waves.length,mates=snapshot?.players.length||1;
  put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${stage.waves.length}`);
  if(def.phase==='prep'){

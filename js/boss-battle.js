@@ -75,7 +75,7 @@ export class BossAuthority {
       }
       if(message?.type==='strike'){
         if(!this.players.has(from) || !Number.isFinite(message.damage) || message.damage<=0 || message.damage>3000) return;
-        if(this.clock-(this.strikeTimes.get(from)??-Infinity)<.16)return;
+        if(this.clock-(this.strikeTimes.get(from)??-Infinity)<.08)return; // いちばん手数の多い双剣の間かくより短く
         if(onStrike(from,message))this.strikeTimes.set(from,this.clock);
       }
     });

@@ -27,7 +27,7 @@ export async function createDefense(){
  WORKS=createStructures({scene,beasts,power:()=>def.team});
  MOBS=createMobs({T,scene,SPH,V,rnd,clamp,wrapA,joint,addFx,dust,shake,
   follow:()=>!authority,goal,victims,hurt,
-  strike:(m,amount,from)=>transport.send({type:'mob-strike',uid:m.uid,amount,x:from.x,z:from.z}),
+  strike:(m,amount,from,flinch)=>transport.send({type:'mob-strike',uid:m.uid,amount,x:from.x,z:from.z,light:!flinch}),
   onKill(m){if(authority)def.wood+=Math.round(m.d.wood*party().wood*(1+def.team.wood))},
   block:(m,r)=>WORKS.block(m,r)});
  await MOBS.load([...new Set(stage.waves.flatMap(w=>Object.keys(w).filter(id=>MOB_DEFS[id])))]);
@@ -145,7 +145,7 @@ export function accept(from,m){
   if(m.id==='mend')def.core=Math.min(CORE,def.core+CORE*.3);
   else if(Object.hasOwn(TEAM,m.id)){def.team[m.id]+=TEAM[m.id];if(m.id==='fence')for(const s of WORKS.list)if(s.kind==='fence')s.hp+=KINDS.fence.hp*TEAM.fence}
  }else if(m.type==='mob-strike'&&!p.dead&&[m.amount,m.x,m.z].every(Number.isFinite)&&m.amount>0&&m.amount<=3000){
-  const mob=MOBS.byUid(m.uid);if(mob&&Math.hypot(mob.x-p.x,mob.z-p.z)<34)MOBS.strike(mob,m.amount,{x:m.x,z:m.z});
+  const mob=MOBS.byUid(m.uid);if(mob&&Math.hypot(mob.x-p.x,mob.z-p.z)<34)MOBS.strike(mob,m.amount,{x:m.x,z:m.z},!m.light);
  }
 }
 

@@ -185,11 +185,11 @@ export function createMobs(ctx) {
       const fx = from.x-m.x, fz = from.z-m.z, d = Math.hypot(fx, fz) || 1;
       if ((fx*Math.sin(m.yaw)+fz*Math.cos(m.yaw))/d > .342) { dmg = Math.max(1, Math.round(dmg*.4)); guarded = true; }
     }
-    if (ctx.follow()) { ctx.strike(m, amount, from); return {dmg, guarded, m}; } // 体力を減らすのはホスト
+    if (ctx.follow()) { ctx.strike(m, amount, from, heavy); return {dmg, guarded, m}; } // 体力を減らすのはホスト
     m.hp -= dmg; if (from) m.hate = 5;
     if (m.hp <= 0) { fell(m); return {dmg, guarded, killed:true, m}; }
     if (heavy && m.state !== 'dash' && (!m.d.heavy || dmg > m.maxHp*.35)) { begin(m, 'hit'); if (m.mark) m.mark.life = 0; }
-    if (from && !m.d.heavy) { const fx = m.x-from.x, fz = m.z-from.z, d = Math.hypot(fx, fz) || 1; m.x += fx/d*.35; m.z += fz/d*.35; }
+    if (from && heavy && !m.d.heavy) { const fx = m.x-from.x, fz = m.z-from.z, d = Math.hypot(fx, fz) || 1; m.x += fx/d*.35; m.z += fz/d*.35; }
     return {dmg, guarded, m};
   }
   function fell(m) { m.dead = true; m.t = 0; m.fall = Math.random() < .5 ? 1 : -1; if (m.mark) m.mark.life = 0; ctx.onKill(m); }
