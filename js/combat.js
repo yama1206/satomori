@@ -1,13 +1,13 @@
 // 狩人の攻撃の当たり：剣・矢・弓の狙い
-import {T,V,rnd,clamp} from './kit.js?v=0.3.0';
-import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.3.0';
-import {HC} from './clips.js?v=0.3.0';
-import {mDamage} from './boss.js?v=0.3.0';
-import {MOBS} from './defense.js?v=0.3.0';
-import {sfx} from './sound.js?v=0.3.0';
-import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.3.0';
+import {T,V,rnd,clamp} from './kit.js?v=0.4.0';
+import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.4.0';
+import {HC} from './clips.js?v=0.4.0';
+import {mDamage} from './boss.js?v=0.4.0';
+import {MOBS} from './defense.js?v=0.4.0';
+import {sfx} from './sound.js?v=0.4.0';
+import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.4.0';
 
-// 暴角獣の当たり判定（体の球）
+// 大型獣の当たり判定（体の球）
 function MHBf(){return [['head',null,V(0,0,M.headZ),M.bodyR*0.75],['neck',null,V(0,0,0.4),M.bodyR*0.7],['body',null,V(0,0.2,M.FZ-M.midZ),M.bodyR],['body',null,V(0,0,0),M.bodyR*1.05],['body',null,V(0,0,M.HZ-M.midZ),M.bodyR],['leg','fLL',V(0,-0.3,0),0.5],['leg','fLR',V(0,-0.3,0),0.5],['leg','bLL',V(0,-0.3,0),0.5],['leg','bLR',V(0,-0.3,0),0.5]]}
 export function mSpheres(){
  const out=[];for(const [nm,j,lp,r] of MHBf()){const jo=j?M.J[j]:nm==='head'?M.J.head:nm==='neck'?M.J.neck:M.J.torso;out.push([nm,jo.localToWorld(lp.clone()),r*1.25])}
@@ -17,19 +17,19 @@ export function mSpheres(){
 const shots=[];
 const arrowGeometry=new T.ConeGeometry(.04,.37,5).rotateX(Math.PI/2);
 
-// 1振りで、同じ相手には1回だけ当たる（暴角獣は、どの部位でも1匹と数える）
+// 1振りで、同じ相手には1回だけ当たる（大型獣は、どの部位でも1匹と数える）
 const targetOf=part=>part.startsWith('mob:')?part:'boss';
 // 当たった瞬間：ダメージ・ヒットストップ・火花・数字
 function dealWeaponHit(part,point,base,level,stop){
  const weak=part==='head',cur=HC[H.act],mob=part.startsWith('mob:'),critical=Math.random()*100<weapon.crit+H.buffs.crit;
  const damage=Math.round(base*(H.countered?1.5:1)*(1+weapon.attack/100)*(1+H.buffs.attack)*(weak?1.3:part==='leg'?.85:1)*(critical?1.4:1)*rnd(.95,1.05));
- let shown=damage;
- if(mob){const hit=MOBS.strike(MOBS.byPart(part),damage,H);if(!hit)return;shown=hit.dmg}
+ let shown=damage,guarded=false;
+ if(mob){const hit=MOBS.strike(MOBS.byPart(part),damage,H);if(!hit)return;shown=hit.dmg;guarded=hit.guarded}
  else{if(weak&&cur?.stun)M.headDmg+=cur.stun;mDamage(damage,part)}
  if(H.buffs.leech&&!H.dead)H.hp=Math.min(H.maxHp,H.hp+H.buffs.leech);
  if(H.buffs.storm&&level>=2)storm(point,damage*.35*H.buffs.storm,part);
  view.hitStop=Math.max(view.hitStop,(stop[0]+stop[1]*level)*(mob?.5:1));
- shake((mob?.04:.08)+(mob?.03:.06)*level);sparks(point,(mob?5:8)+level*3,weak||critical);dmgNum(point,shown,weak||critical);sfx(level>=2?'hitBig':ranged?'arrowHit':'hit',{at:point});
+ shake((mob?.04:.08)+(mob?.03:.06)*level);sparks(point,(mob?5:8)+level*3,weak||critical);dmgNum(point,shown,weak||critical);sfx(guarded?'guard':level>=2?'hitBig':ranged?'arrowHit':'hit',{at:point});
 }
 // 強化「雷鳴の一撃」：近くの小型獣へ雷が飛ぶ
 function storm(from,damage,struck){

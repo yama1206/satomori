@@ -1,15 +1,15 @@
-// 暴角獣の考え方と、技の進み方（ホストだけが動かす）
-import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.3.0';
-import {M,ranged} from './state.js?v=0.3.0';
-import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.3.0';
-import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.3.0';
-import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.3.0';
-import {hold} from './arena.js?v=0.3.0';
-import {shake,ring,dust} from './fx.js?v=0.3.0';
-import {authority,localBattle,transport} from './battle.js?v=0.3.0';
-import {nextOnLane} from './field-map.js?v=0.3.0';
+// 大型獣の考え方と、技の進み方（ホストだけが動かす）
+import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.4.0';
+import {M,ranged} from './state.js?v=0.4.0';
+import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.4.0';
+import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.4.0';
+import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.4.0';
+import {hold} from './arena.js?v=0.4.0';
+import {shake,ring,dust} from './fx.js?v=0.4.0';
+import {authority,localBattle,transport} from './battle.js?v=0.4.0';
+import {boss,level,stage} from './stages.js?v=0.4.0';
+import {nextOnLane} from './field-map.js?v=0.4.0';
 
-const HP=6500;
 export async function loadBoss(scene){
  Object.assign(M,await buildSkinnedBull());
  for(const bone of ['neck','head','tail1','tail2'])MB[bone]=[0,0,0];
@@ -17,22 +17,23 @@ export async function loadBoss(scene){
  M.pose=P(M.rig,MB);M.prev=P(M.rig,MB);M.tmp=P(M.rig,MB);M.eyes=[];M.o.traverse(m=>{if(m.name==='eye')M.eyes.push(m)});
  hideBoss();
 }
-const reset=()=>{Object.assign(M,{hp:HP,maxHp:HP,act:'idle',t:0,ph:0,spd:0,wait:0,aggro:false,rage:false,ragedRoar:false,headDmg:0,anyDmg:0,blendT:1,blendDur:.1,ev:{},seen:false,dead:false,deadT:0,recent:[],lane:null});
+const reset=()=>{Object.assign(M,{hp:1,maxHp:1,y:0,act:'idle',t:0,ph:0,spd:0,wait:0,aggro:false,rage:false,ragedRoar:false,headDmg:0,anyDmg:0,blendT:1,blendDur:.1,ev:{},seen:false,dead:false,deadT:0,recent:[],lane:null});
  M.eyes.forEach(e=>{e.material.color.set(0xffd040);e.material.opacity=0})};
 export function hideBoss(){reset();Object.assign(M,{x:999,z:999,yaw:0,dead:true});M.o.visible=false}
 export function bossComes(lane,share){
- reset();const at=lane.points[0];Object.assign(M,{x:at.x,z:at.z,yaw:Math.atan2(lane.points[1].x-at.x,lane.points[1].z-at.z),lane,step:1,hp:Math.round(HP*share),maxHp:Math.round(HP*share)});
+ reset();const at=lane.points[0],hp=Math.round(boss.hp*level.hp*share);Object.assign(M,{x:at.x,z:at.z,yaw:Math.atan2(lane.points[1].x-at.x,lane.points[1].z-at.z),lane,step:1,hp,maxHp:hp});
  M.o.visible=true;mStart('roar',.1);
 }
 export const bossHere=()=>M.x<900;
 const way=target=>target.id==='core'&&M.lane&&Math.hypot(target.x-M.x,target.z-M.z)>13?nextOnLane(M,M.lane,3.5):null;
 export function mStart(a,blend=0.25){
  if(!authority)return;
- const move=moveOf('meadow_bull',a);
+ const move=moveOf(stage.boss,a);
  if(move||isBossAttack(a)){
   const target=authority.target(M.x,M.z,false);
   if(!target||authority.attack)return;
-  const plan=move?planMove(move,M,target):bossAttackPlan(a,'meadow_bull',M,target,MCL,null,0);
+  const plan=move?planMove(move,M,target):bossAttackPlan(a,stage.boss,M,target,MCL,boss.charge,0);
+  plan.damage=Math.round(plan.damage*level.atk);
   if(!authority.start(plan,target))return;
   if(!move)M.yaw=plan.yaw;
   M.spd=0;if(a!=='roar')M.recent=[...(M.recent||[]),a].slice(-3);
@@ -47,7 +48,7 @@ function mDecide(){
  if(way(target)){mStart('walk',.3);return}
  const dx=target.x-M.x,dz=target.z-M.z,d=Math.hypot(dx,dz),ang=wrapA(Math.atan2(dx,dz)-M.yaw);
  if(M.rage&&!M.ragedRoar){M.ragedRoar=true;M.eyes.forEach(e=>{e.material.color.set(0xff3020);e.material.opacity=1});mStart('roar');return}
- const next=chooseMove('meadow_bull',{distance:d,angle:ang,recent:M.recent,rage:M.rage});
+ const next=chooseMove(stage.boss,{distance:d,angle:ang,recent:M.recent,rage:M.rage});
  mStart(next,next==='walk'||next==='turn'?.3:.25);
 }
 export function mUpdate(dt){
@@ -55,7 +56,7 @@ export function mUpdate(dt){
  const speed=M.rage?1.2:1,s=authority.attack?.animationSpeed??speed;
  const dx=(target?.x??M.x)-M.x,dz=(target?.z??M.z)-M.z,d=target?Math.hypot(dx,dz):Infinity;
  const toP=authority.attack?.yaw??Math.atan2(dx,dz),road=target&&!authority.attack&&way(target);
- const c=MCL[M.act];M.t+=dt*(c?s:1);
+ const c=MCL[M.act];M.t+=dt*(c?s:1);M.y=0;
  const turnTo=(a,rate)=>{const dd=wrapA(a-M.yaw),st=clamp(dd,-rate*dt,rate*dt);M.yaw+=st;return st};
  const fwd=(v)=>{M.x+=Math.sin(M.yaw)*v*dt;M.z+=Math.cos(M.yaw)*v*dt};
  if(M.dead){M.deadT+=dt;sample(MCL.die,M.t,M.tmp);blendOut(M,M.tmp,dt);return}
@@ -94,8 +95,8 @@ export function mUpdate(dt){
  }
  case 'idle':{M.spd*=Math.exp(-dt*6);fwd(M.spd);M.ph+=M.spd*dt/3.6;const tm=performance.now()/1000;const o=bullGait(null,M.ph,Math.min(1,M.spd/2),'walk');const n=M.rig.n*3;o[n]+=Math.sin(tm*1.8)*0.03;o[1*3+1]=Math.sin(tm*0.9)*0.15;M.tmp.set(o);if(M.t>M.wait)mDecide();break}
  case 'turn':{const st=turnTo(toP,(M.rage?2.4:1.8));M.ph+=Math.abs(st)*0.9;M.tmp.set(bullGait(null,M.ph,0.7,'walk'));if(Math.abs(wrapA(toP-M.yaw))<0.2||M.t>2.5)mDecide();break}
- case 'walk':{const pace=road?4.8:3.6;turnTo(road?Math.atan2(road.x-M.x,road.z-M.z):toP,road?2:1.3);M.spd+=(pace*s-M.spd)*dt*3;fwd(M.spd);M.ph+=M.spd*dt/3.6;M.tmp.set(bullGait(null,M.ph,1,'walk'));if(!road&&d<7.5&&M.t>.5||M.t>3.2)mDecide();break}
- case 'cprep':{turnTo(toP,2.2);const prepTime=M.t;sample(c,prepTime,M.tmp);for(const k of c.scrape)if(prepTime>=k&&!M.ev[k]){M.ev[k]=1;dust(M.o.localToWorld(V(-M.LX,0,M.FZ)),4,0.7)}
+ case 'walk':{const pace=(road?4.8:3.6)*(boss.quick||1);turnTo(road?Math.atan2(road.x-M.x,road.z-M.z):toP,road?2:1.3);M.spd+=(pace*s-M.spd)*dt*3;fwd(M.spd);M.ph+=M.spd*dt/3.6;M.tmp.set(bullGait(null,M.ph,1,'walk'));if(!road&&d<7.5&&M.t>.5||M.t>3.2)mDecide();break}
+ case 'cprep':{turnTo(toP,2.2);const prepTime=M.t/(boss.charge?.windup||1);sample(c,prepTime,M.tmp);for(const k of c.scrape)if(prepTime>=k&&!M.ev[k]){M.ev[k]=1;dust(M.o.localToWorld(V(-M.LX,0,M.FZ)),4,0.7)}
   if(prepTime>=c.dur){M.dashT=0;setAct(M,'dash',0.15)}break}
  case 'dash':{
   const attack=authority.attack;
@@ -103,7 +104,7 @@ export function mUpdate(dt){
   const lane=attack.areas[0],elapsed=authority.clock-attack.at-attack.windup;
   const progress=clamp(elapsed/attack.active,0,1);
   const oldX=M.x,oldZ=M.z;
-  M.dashT=progress*attack.active;
+  M.dashT=progress*attack.active;if(boss.charge?.pounce)M.y=.8*Math.sin(Math.PI*progress);
   M.x=T.MathUtils.lerp(lane.x,lane.endX,progress);M.z=T.MathUtils.lerp(lane.z,lane.endZ,progress);
   M.ph+=Math.hypot(M.x-oldX,M.z-oldZ)/7.5;M.tmp.set(bullGait(null,M.ph,1,'gallop'));
   if(Math.random()<dt*14)dust(M.o.localToWorld(V(rnd(-0.7,0.7),0,rnd(-1.5,1.5))),1,0.6);
@@ -123,7 +124,7 @@ export function mUpdate(dt){
  hold(M,47,1.5)}
 // boss-moves.js の表にある攻撃：動き・体の移動・向き
 function moveStep(c,dt){
- const move=moveOf('meadow_bull',M.act),attack=authority.attack;if(!move)return;
+ const move=moveOf(stage.boss,M.act),attack=authority.attack;if(!move)return;
  if(attack?.attackId!==move.id&&M.t<move.beat){mIdle(.25);return}
  if(gallopAt(move,M.t)){
   M.ph+=dt*2.2;M.tmp.set(bullGait(null,M.ph,1,'gallop'));

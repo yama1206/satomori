@@ -1,9 +1,10 @@
-// 暴角獣の体（GLBの形を四つ足の骨組みに付ける）と動き
-import {T,V,P,clamp,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.3.0';
-import {M} from './state.js?v=0.3.0';
-import {MOVES} from './boss-moves.js?v=0.3.0';
-import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.3.0';
-const QV='?v=0.3.0';
+// 四つ足の大型獣の体（GLBの形を骨組みに付ける）と動き。狩場の大型獣は stages.js で決まる
+import {T,V,P,clamp,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.4.0';
+import {M} from './state.js?v=0.4.0';
+import {boss,stage} from './stages.js?v=0.4.0';
+import {MOVES} from './boss-moves.js?v=0.4.0';
+import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.4.0';
+const QV='?v=0.4.0';
 function loadImg(src){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);ok({w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data})};im.onerror=ng;im.src=src})}
 function imgBox(I){let x0=I.w,x1=0,y0=I.h,y1=0;for(let y=0;y<I.h;y+=2)for(let x=0;x<I.w;x+=2){const i=(y*I.w+x)*4;if(Math.min(I.d[i],I.d[i+1],I.d[i+2])<235){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}return{x0,x1,y0,y1}}
 // 絵をそのまま貼る（頂点の色ではなく、画素の細かさで投影する）。texB が無いときは texF だけ
@@ -27,8 +28,8 @@ export const MB={neck:[0.25,0,0],head:[-0.05,0,0],tail1:[-0.95,0,0],tail2:[-0.3,
 export const MCL={};
 export function mkBullClips(rig){const B=MB;
  makeGrasslandClips(rig,B,1);
- // 表の動き。keys のないもの（ウサギ・クワガタ）は長さだけ作り、動きは boss.json のものを使う
- for(const move of MOVES.meadow_bull)if(!move.old)MCL[move.id]=clip(rig,B,move.keys||[[0,{}],[move.dur,{}]]);
+ // 表（boss-moves.js）の動き
+ for(const move of MOVES[stage.boss])if(!move.old)MCL[move.id]=clip(rig,B,move.keys||[[0,{}],[move.dur,{}]]);
  MCL.roar=clip(rig,B,[[0,{}],[0.5,{neck:[-0.05,0,0],head:[0.35,0,0],jaw:[0.15,0,0],_r:[0.06,0,0],fUL:[0.15,0,0],fUR:[0.15,0,0]},'out'],
   [0.75,{neck:[-0.7,0,0],head:[-0.35,0,0],jaw:[0.85,0,0],tail1:[-0.2,0,0],_r:[-0.1,0,-0.1],bUL:[0.1,0,0],bUR:[0.1,0,0],fUL:[-0.15,0,0.12],fUR:[-0.15,0,-0.12]},'out2'],
   [2.0,{neck:[-0.65,0,0],head:[-0.3,0,0],jaw:[0.9,0,0],tail1:[-0.1,0,0],_r:[-0.1,0,-0.1],bUL:[0.1,0,0],bUR:[0.1,0,0],fUL:[-0.15,0,0.12],fUR:[-0.15,0,-0.12]}],[2.5,{}]],{shout:0.7,shoutEnd:2.0});
@@ -84,11 +85,13 @@ export function bullGait(out,ph,amp,kind){ // kind:'walk'|'gallop'
 
 
 // ===== 暴角獣の本物の3D（Hunyuan3Dの形を四つ足の骨組みに付ける） =====
-const BULL3D={glb:'img/3d/src/bull_raw.glb',img:'img/3d/src/bull_front.png',face:'img/3d/src/bull_face.png',viewYaw:-45,height:3.0};
+const BULL3D={glb:'img/3d/src/bull_raw.glb',img:'img/3d/src/bull_front.png',face:'img/3d/src/bull_face.png',viewYaw:-45};
+// boss.model がある獣は、色まで入った GLB をそのまま使う
 export async function buildSkinnedBull(){
+ const model=boss.model;
  const {GLTFLoader}=await import('../lib/jsm/loaders/GLTFLoader.js');
  const loader=new GLTFLoader();
- const [gl,IM,IFc]=await Promise.all([loader.loadAsync(BULL3D.glb+QV),loadImg(BULL3D.img+QV),loadImg(BULL3D.face+QV)]);
+ const [gl,IM,IFc]=await Promise.all([loader.loadAsync((model||BULL3D.glb)+QV),model?null:loadImg(BULL3D.img+QV),model?null:loadImg(BULL3D.face+QV)]);
  let source=null;
  gl.scene.updateMatrixWorld(true);
  gl.scene.traverse(mesh=>{if(mesh.isMesh&&!source)source=mesh});
@@ -97,7 +100,7 @@ export async function buildSkinnedBull(){
  if(!geo.hasAttribute('normal'))geo.computeVertexNormals();
  let pos=geo.attributes.position,n=pos.count;
  const nor=geo.attributes.normal;
- {
+ if(!model){
  // 色：絵を描いたときの向き（斜め45度）から投影。裏側は反対側の同じ場所の色（左右同じ毛並み）
  const a=BULL3D.viewYaw*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),rx=(x,z)=>ca*x+sa*z,rz=(x,z)=>-sa*x+ca*z;
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<n;i++){const X=rx(pos.getX(i),pos.getZ(i)),Y=pos.getY(i);if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
@@ -116,7 +119,7 @@ export async function buildSkinnedBull(){
  geo.rotateY(-Math.PI/2);
  }
  // 足の裏を0、高さをそろえる
- geo.computeBoundingBox();let bb=geo.boundingBox;const k=(BULL3D.height)/(bb.max.y-bb.min.y),cx=(bb.max.x+bb.min.x)/2,cz=(bb.max.z+bb.min.z)/2;
+ geo.computeBoundingBox();let bb=geo.boundingBox;const k=boss.height/(bb.max.y-bb.min.y),cx=(bb.max.x+bb.min.x)/2,cz=(bb.max.z+bb.min.z)/2;
  for(let i=0;i<n;i++)pos.setXYZ(i,(pos.getX(i)-cx)*k,(pos.getY(i)-bb.min.y)*k,(pos.getZ(i)-cz)*k);geo.computeBoundingBox();bb=geo.boundingBox;
  // 目印を形から測る：4本の足・腹・背・頭・尻尾
  const Hh=bb.max.y,feet={fL:[],fR:[],bL:[],bR:[]};let zMid=0;
@@ -124,12 +127,23 @@ export async function buildSkinnedBull(){
  let cnt=0;for(let i=0;i<n;i++)if(pos.getY(i)<Hh*0.12)cnt++;zMid/=cnt||1;
  for(let i=0;i<n;i++){const y=pos.getY(i);if(y>=Hh*0.12)continue;const x=pos.getX(i),z=pos.getZ(i);feet[(z>zMid?'f':'b')+(x>0?'L':'R')].push([x,z])}
  const avg=a2=>{let x=0,z=0;for(const p of a2){x+=p[0];z+=p[1]}return [x/(a2.length||1),z/(a2.length||1)]},F={};for(const kk in feet)F[kk]=avg(feet[kk]);
+ if(model){
+  const width=bb.max.x-bb.min.x,length=bb.max.z-bb.min.z;
+  for(const key of Object.keys(feet)){
+   if(feet[key].length<4)F[key]=[(key.endsWith('L')?1:-1)*width*.23,(key.startsWith('f')?1:-1)*length*.26];
+  }
+  if(Math.min(F.fL[1],F.fR[1])-Math.max(F.bL[1],F.bR[1])<length*.15){
+   for(const key of Object.keys(feet))F[key][1]=(key.startsWith('f')?1:-1)*length*.26;
+  }
+ }
  const FZ=(F.fL[1]+F.fR[1])/2,HZ=(F.bL[1]+F.bR[1])/2,LX=(Math.abs(F.fL[0])+Math.abs(F.fR[0])+Math.abs(F.bL[0])+Math.abs(F.bR[0]))/4;
  let belly=Hh,top=0;for(let i=0;i<n;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);if(Math.abs(x)<LX*0.4&&z>HZ+0.3&&z<FZ-0.3){if(y<belly)belly=y;if(y>top)top=y}}
+ if(model&&top-belly<Hh*.18){belly=Hh*.41;top=Hh*.78}
  const midY=(belly+top)/2,midZ=(FZ+HZ)/2,legTop=belly+(top-belly)*0.22;
  let hz=0,hy=0,hc=0;const zmax=bb.max.z,zmin=bb.min.z;for(let i=0;i<n;i++){const z=pos.getZ(i),y=pos.getY(i);if(z>zmax-1.0&&y<Hh*0.8&&Math.abs(pos.getX(i))<0.5){hz+=z;hy+=y;hc++}}hz/=hc||1;hy/=hc||1;
+ if(model&&!hc){hz=zmax*.86;hy=Hh*.62}
  // 真正面の絵：正面を向いた面（顔・胸・前脚）はこちらを貼る
- {const fb2=imgBox(IFc),uvf=new Float32Array(n*2),w2=new Float32Array(n),ia=geo.index?geo.index.array:[...Array(n).keys()],PX=new Float32Array(n),PY=new Float32Array(n),PZ=new Float32Array(n);geo.computeVertexNormals();const nr=geo.attributes.normal;
+ if(!model){const fb2=imgBox(IFc),uvf=new Float32Array(n*2),w2=new Float32Array(n),ia=geo.index?geo.index.array:[...Array(n).keys()],PX=new Float32Array(n),PY=new Float32Array(n),PZ=new Float32Array(n);geo.computeVertexNormals();const nr=geo.attributes.normal;
   for(let i=0;i<n;i++){PX[i]=pos.getX(i);PY[i]=pos.getY(i);PZ[i]=pos.getZ(i)}const vf=visible(n,ia,PX,PY,PZ,400,0.04);
   for(let i=0;i<n;i++){const px=fb2.x0+(PX[i]-bb.min.x)/(bb.max.x-bb.min.x)*(fb2.x1-fb2.x0),py=fb2.y1-PY[i]/(bb.max.y)*(fb2.y1-fb2.y0);uvf[i*2]=px/IFc.w;uvf[i*2+1]=1-py/IFc.h;
    w2[i]=vf[i]?clamp((nr.getZ(i)-0.25)/0.35,0,1):0}
@@ -138,7 +152,7 @@ export async function buildSkinnedBull(){
  const o=new T.Group(),pv=[0,legTop,HZ],pivot=joint('pivot',o,...pv),body=joint('body',pivot,-pv[0],-pv[1],-pv[2]),J={},W={};
  const put=(nm,parent,w)=>{W[nm]=V(...w);const pw=parent===body?V(0,0,0):W[parent.name];J[nm]=joint(nm,parent,w[0]-pw.x,w[1]-pw.y,w[2]-pw.z);return J[nm]};
  put('torso',body,[0,midY,midZ]);
- const mouthCfg=MOUTHS.meadow_bull;
+ const mouthCfg=MOUTHS[stage.boss];
  const neckW=[0,Math.max(midY,hy)+0.1,FZ-0.15];const bone=(name,at)=>mouthCfg?.bones?[0,mouthCfg.bones[name][1],mouthCfg.bones[name][0]]:at;
  if(mouthCfg?.bones)[hz,hy]=mouthCfg.bones.head;
  put('neck',J.torso,bone('neck',neckW));put('head',J.neck,bone('head',[0,hy+0.05,hz-0.25]));
@@ -160,11 +174,11 @@ export async function buildSkinnedBull(){
   c.sort((x,y)=>x[1]-y[1]);let sum=0;const tp=c.slice(0,3).map(([j,d])=>{const w=1/Math.pow(Math.max(d,0.03),4);sum+=w;return [j,w]});tp.forEach(([j,w],q)=>{bi[i*4+q]=j;bw[i*4+q]=w/sum})}
  geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(bi,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(bw,4));
  if(mouth)gripSkin(mouth,BN.indexOf('head'),BN.indexOf('jaw'));
- const material=projMat(await loadTex(BULL3D.face.replace('.png','_fill.jpg')+QV),await loadTex(BULL3D.img.replace('.png','_fill.jpg')+QV));
+ const material=model?source.material:projMat(await loadTex(BULL3D.face.replace('.png','_fill.jpg')+QV),await loadTex(BULL3D.img.replace('.png','_fill.jpg')+QV));
  const skel=new T.Skeleton(bones),sm=new T.SkinnedMesh(geo,material);sm.castShadow=true;sm.frustumCulled=false;o.add(sm);sm.bind(skel,sm.matrixWorld);
  let inside=null;
  if(mouth){material.side=T.DoubleSide;inside=insideMesh(mouth.inside,BN.indexOf('head'),BN.indexOf('jaw'));o.add(inside);inside.bind(skel,sm.matrixWorld)}
- {const ol=new T.SkinnedMesh(geo,olMat(0.025));ol.frustumCulled=false;o.add(ol);ol.bind(skel,sm.matrixWorld);}
+ if(!model){const ol=new T.SkinnedMesh(geo,olMat(0.025));ol.frustumCulled=false;o.add(ol);ol.bind(skel,sm.matrixWorld);}
  // 目（怒ると赤く光る）
  const eyes=[];for(const x of[-1,1]){const e=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xffd040,transparent:true,opacity:0}));e.name='eye';e.scale.setScalar(0.06);e.position.set(x*0.42,0.12,0.25);const at=mouthCfg?.eyes;if(at){e.scale.setScalar(at[3]);e.position.set(x*at[0]+(at[4]||0),at[1]-W.head.y,at[2]+x*(at[5]||0)-W.head.z)}J.head.add(e);eyes.push(e)}
  return {o,pivot,body,J,rig:{J,names:MN,n:MN.length},bx:-pv[0],by:-pv[1],bz:-pv[2],skinned:true,mouth:mouthCfg&&(m=>{const nod=mouthCfg.nod||1;m.J.neck.rotation.x*=nod;m.J.head.rotation.x*=nod;m.J.jaw.rotation.x*=mouthCfg.gain;inside.setOpen(m.J.jaw.rotation.x)}),mouthPoint:mouthCfg&&(()=>J.jaw.localToWorld(V(0,mouthCfg.floor*-.4,(zmax-W.jaw.z)*.45))),FZ,HZ,LX,midY,midZ,bodyR:(top-belly)*0.62,headZ:hz-W.head.z,tailTip:W.tail2.z-zmin}}

@@ -1,12 +1,12 @@
 // 描く道具・景色・カメラ
-import {T,V,rnd,wrapA} from './kit.js?v=0.3.0';
-import {H,M,view,scene,cam,$} from './state.js?v=0.3.0';
-import {aimPoint,updAim} from './combat.js?v=0.3.0';
-import {arena} from './arena.js?v=0.3.0';
-import {FrameQuality} from './multiplayer-perf.js?v=0.3.0';
-import {buildStage} from './field-meadow.js?v=0.3.0';
-import {buildHearth} from './hearth.js?v=0.3.0';
-import {light} from './device.js?v=0.3.0';
+import {T,V,rnd,wrapA} from './kit.js?v=0.4.0';
+import {H,M,view,scene,cam,$} from './state.js?v=0.4.0';
+import {aimPoint,updAim} from './combat.js?v=0.4.0';
+import {arena} from './arena.js?v=0.4.0';
+import {FrameQuality} from './multiplayer-perf.js?v=0.4.0';
+import {stageId} from './stages.js?v=0.4.0';
+import {buildHearth} from './hearth.js?v=0.4.0';
+import {light} from './device.js?v=0.4.0';
 
 export const renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
 const lite=light(),quality=new FrameQuality(Math.min(1.5,devicePixelRatio||1),lite?.6:.7);
@@ -15,7 +15,8 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=inne
 new ResizeObserver(resize).observe($('c'));resize(); // 向きを変えた時も、ここに来る
 
 export let STAGE=null,FIELD=null,HEARTH=null;
-export function buildScene(){
+export async function buildScene(){
+ const {buildStage}=await import(`./field-${stageId}.js?v=0.4.0`);
  STAGE=buildStage({T,scene,lite});if(lite)scene.userData.sun.shadow.mapSize.set(1024,1024);arena.field=FIELD=STAGE.field;HEARTH=buildHearth(scene,FIELD);
 }
 // 起伏は見た目だけ。画面に重ねる文字も同じだけ持ち上げる

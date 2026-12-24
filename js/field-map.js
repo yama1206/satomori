@@ -1,14 +1,15 @@
 // ===== 守りの場の形 =====
 // 里の門から道が2本のび、東の森の口につながる。形は決まった種から作るので、いつも同じになる。
 // 座標は x が東、z が南。戦いの計算は高さ0の平らな地面のまま。
-import {clamp, seeded} from './stage-kit.js?v=0.3.0';
+import {clamp, seeded} from './stage-kit.js?v=0.4.0';
 
 export const TILE = 2.2; // もんだんの1マスを何mにするか
 const STEP = 2.5;        // 段1つ分の高さ（見た目だけ）
 
 // areas: x,y 中心 / rx,ry 広さ（マス） / up 高さの段。links: 道。rocks: [左上x,左上y,大きさ]。scatter: ばらまく岩と木
 // 0番の fire の所が、守る「猟火の炉」。lanes は、獣が森の口から炉までたどるエリアの順
-const MAP = {W:66, H:46, seed:707, trail:1.4, path:[2.1, 2.3], bend:2,
+const MAPS = {
+  meadow:{W:66, H:46, seed:707, trail:1.4, path:[2.1, 2.3], bend:2,
   areas:[
     {x:12, y:23, rx:9.5, ry:9, up:0, kind:'start', name:'里の門前'},
     {x:31, y:11, rx:7, ry:5, up:0, name:'北の辻'},
@@ -21,7 +22,25 @@ const MAP = {W:66, H:46, seed:707, trail:1.4, path:[2.1, 2.3], bend:2,
   rocks:[[34,8,1],[27,37,1],[37.5,21,1]],
   scatter:[{n:3, kind:'tree', areas:[3]}, {n:2, kind:'rock', areas:[1,2]}],
   tall:[[3,8],[1,3],[2,3]], flowers:[[3,4],[0,3]],
-  fire:[8.5,23], tents:[[6,16.5,.9],[6,29.5,2.2]], bones:[[58,33]]};
+  fire:[8.5,23], tents:[[6,16.5,.9],[6,29.5,2.2]], bones:[[58,33]]},
+  // 小川で東西に分かれ、2本の橋だけでつながる。3本目の道（南の獣道）は橋を通らず、里のすぐ南へ出る
+  forest:{W:68, H:54, seed:811, trail:1.3, path:[2.2, 2.4], bend:1.4,
+    areas:[
+      {x:12, y:25, rx:9.5, ry:9, up:0, kind:'start', name:'里の裏門'},
+      {x:29, y:12, rx:7, ry:5.5, up:0, name:'北の橋詰'},
+      {x:29, y:38, rx:7, ry:5.5, up:0, name:'南の橋詰'},
+      {x:49, y:12, rx:6.5, ry:5, up:0, name:'北の対岸'},
+      {x:49, y:38, rx:6.5, ry:5, up:0, name:'南の対岸'},
+      {x:62, y:25, rx:5.5, ry:6, up:0, name:'古木の森口'},
+      {x:15, y:48, rx:5.5, ry:4.5, up:0, name:'南の獣道'},
+    ],
+    links:[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5],[1,2],[0,6]], lanes:[[5,3,1,0],[5,4,2,0],[6,0]],
+    creek:[[42,-24],[41,-3],[39,12],[42,25],[39,38],[41,54],[40,78]], creekWide:1.8, bridges:[[1,3],[2,4]], bridgeWide:1.45,
+    rocks:[[31,8.5,1],[50,41,1]], pillars:[[24.5,8.8],[33.6,8.8]], treeSize:1.15,
+    scatter:[{n:2, kind:'tree', areas:[3,4]}, {n:2, kind:'rock', areas:[1,2]}],
+    tall:[[3,4],[4,4],[2,3]], flowers:[], caps:[[23,36],[53,9],[45,41],[17,51],[6,31]],
+    fire:[8.5,25], tents:[[6,18.5,.9],[6,31.5,2.2]], bones:[[64,28]]},
+};
 
 
 // 線分までの距離
@@ -49,8 +68,8 @@ function smooth(p, cuts = 6) {
 }
 
 export const CORE_R = 2.1; // 炉の太さ
-export function createField() {
-  const map = MAP;
+export function createField(id) {
+  const map = MAPS[id];
   const random = seeded(map.seed), rnd = (a, b) => a+random()*(b-a);
   const X = tx => (tx-map.W/2)*TILE, Z = ty => (ty-map.H/2)*TILE, at = ([tx, ty]) => ({x:X(tx), z:Z(ty)});
   const areas = map.areas.map((a, i) => ({i, x:X(a.x), z:Z(a.y), rx:a.rx*TILE, rz:a.ry*TILE, up:a.up, kind:a.kind || 'area', name:a.name, box:map.rooms}));

@@ -1,6 +1,6 @@
 // 狩人の動き（キー姿勢）。武器の技の表は hunter-moves.js
-import {clip,EASE} from './kit.js?v=0.3.0';
-import {weapon,weaponType,ranged,MOVESET} from './state.js?v=0.3.0';
+import {clip,EASE} from './kit.js?v=0.4.0';
+import {weapon,weaponType,ranged,MOVESET} from './state.js?v=0.4.0';
 // ---------- 狩人の姿勢 ----------
 const hp0=(o)=>Object.assign({uArmL:[0,0,0.12],uArmR:[0,0,-0.12],fArmL:[-0.2,0,0],fArmR:[-0.2,0,0]},o);
 export const STAND=hp0({uArmL:[.025,0,.14],uArmR:[.025,0,-.14],fArmL:[-.08,0,-.065],fArmR:[-.08,0,.065],handL:[.025,0,.015],handR:[.025,0,-.015]});

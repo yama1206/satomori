@@ -1,10 +1,10 @@
 // ===== 守りの場の景色（草原） =====
 // 形は field-map.js が決める。ここは、その形に地形と草木をかぶせる。絵と木は stage-meadow.js にある。
 import {buildSky, bushShape, farTree, foliageMaterial, growGrass, lightUp, loadTextures, merge, mix, natureMaterial, patchShaders,
-  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.3.0';
-import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.3.0';
-import {block, bonesGeometry, buildGround, campFire, fieldStage, finder, tentGeometry} from './field-kit.js?v=0.3.0';
-import {createField} from './field-map.js?v=0.3.0';
+  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.4.0';
+import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.4.0';
+import {block, bonesGeometry, buildGround, campFire, fieldStage, finder, tentGeometry} from './field-kit.js?v=0.4.0';
+import {createField} from './field-map.js?v=0.4.0';
 
 function shape(field) {
   const {land} = field;
@@ -95,7 +95,7 @@ function plants(T, scene, tex, time, field, {height, dirt, bed}, lite) {
 }
 
 export function buildStage({T, scene, lite = false}) {
-  const field = createField(), form = shape(field), {height} = form;
+  const field = createField('meadow'), form = shape(field), {height} = form;
   useLift(field.lift, field.liftGLSL); patchShaders(T);
   const time = {value:0}, tex = loadTextures(T, PICTURES), sky = buildSky(T, {file:DIR+'far.webp', repeat:2, bottom:-11, haze:[.50, .66, .72, .75]});
   scene.add(sky); scene.userData.sky = sky;

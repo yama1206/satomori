@@ -1,30 +1,31 @@
 // 起動と、1コマごとの流れ
-import {V,applyPose,clamp,ik2} from './kit.js?v=0.3.0';
-import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.3.0';
-import {lookOf} from './loadout.js?v=0.3.0';
-import {HC} from './clips.js?v=0.3.0';
-import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.3.0';
-import {loadBody} from './body.js?v=0.3.0';
-import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.3.0';
-import {loadBoss,mUpdate} from './boss.js?v=0.3.0';
-import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.3.0';
-import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.3.0';
-import {MOBS,WAVES,WORKS,ask,createDefense,def,defenseStep,resetDefense} from './defense.js?v=0.3.0';
-import {KINDS,createGhost} from './structures.js?v=0.3.0';
-import {choose,followRun,newRound,run} from './rounds.js?v=0.3.0';
-import {listen} from './listen.js?v=0.3.0';
-import {calm,device,readInput} from './input.js?v=0.3.0';
-import {createMap,drawHud} from './hud.js?v=0.3.0';
-import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.3.0';
-import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.3.0';
-import {touch} from './device.js?v=0.3.0';
-import {hold} from './arena.js?v=0.3.0';
-import {activePad,createPadNav} from './pad-nav.js?v=0.3.0';
-import {createPeerRoom} from './peer.js?v=0.3.0';
-import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.3.0';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.3.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.3.0';
-import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.3.0';
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.4.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.4.0';
+import {lookOf} from './loadout.js?v=0.4.0';
+import {HC} from './clips.js?v=0.4.0';
+import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.4.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.4.0';
+import {loadBody} from './body.js?v=0.4.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.4.0';
+import {loadBoss,mUpdate} from './boss.js?v=0.4.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.4.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.4.0';
+import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.4.0';
+import {KINDS,createGhost} from './structures.js?v=0.4.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.4.0';
+import {listen} from './listen.js?v=0.4.0';
+import {calm,device,readInput} from './input.js?v=0.4.0';
+import {createMap,drawHud} from './hud.js?v=0.4.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.4.0';
+import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.4.0';
+import {touch} from './device.js?v=0.4.0';
+import {hold} from './arena.js?v=0.4.0';
+import {activePad,createPadNav} from './pad-nav.js?v=0.4.0';
+import {createPeerRoom} from './peer.js?v=0.4.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.4.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.4.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.4.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.4.0';
 
 const WARM=8,HEAL=10; // 炉の暖かさが届く距離と、1秒に戻る体力
 const kinds=Object.keys(KINDS);
@@ -46,7 +47,7 @@ function pause(on){
 function again(){paused=ended=false;closePanel();resetDefense();newRound();beginHunter();build=null}
 function finish(won){
  ended=true;build=null;
- panel(won?'里を守りぬいた！':'猟火の炉が消えた…',won?`暴角獣を討ち、${WAVES.length}つの波を越えました。`:`第${def.wave}波で力尽きました。設置物の場所や強化を変えて、もう一度。`,
+ panel(won?'里を守りぬいた！':'猟火の炉が消えた…',won?`${boss.name}を討ち、${stage.waves.length}つの波を越えました。`:`第${def.wave}波で力尽きました。設置物の場所や強化を変えて、もう一度。`,
   [...(authority?[['もう一度',again]]:[]),['タイトルへ',title]]);
  if(!authority)$('panel-text').textContent+='　部屋の主が「もう一度」を選ぶと、また始まります。';
 }
@@ -107,7 +108,7 @@ export function step(dt){
  for(const m of MOBS.list){const dx=m.x-cam.position.x,dz=m.z-cam.position.z,d=Math.hypot(dx,dz);m.o.visible=d<12||d<90&&dx*Math.sin(view.camYaw)+dz*Math.cos(view.camYaw)>0}
  defenseStep(slow);
 
- // 狩人の体：暴角獣と設置物から押し出す
+ // 狩人の体：大型獣と設置物から押し出す
  const attack=snapshot?.attack,rushing=snapshot?.phase!=='recovery'&&(attack?.path?.length>0||snapshot?.phase==='attack'&&attack?.attackId==='cprep');
  if(!M.dead&&!rushing)for(const z of [M.FZ,(M.FZ+M.HZ)/2,M.HZ]){
   const p=M.o.localToWorld(V(0,0,z)),r=M.bodyR*1.375+.35,dx=H.x-p.x,dz=H.z-p.z,d=Math.hypot(dx,dz);
@@ -115,7 +116,7 @@ export function step(dt){
  }
  WORKS.block(H,.35);hold(H,48,.5);
  poseHunter(slow);
- M.o.position.set(M.x,0,M.z);M.o.rotation.y=M.yaw;applyPose(M,M.pose);if(M.o.visible)M.mouth?.(M);M.o.updateMatrixWorld(true);
+ M.o.position.set(M.x,M.y,M.z);M.o.rotation.y=M.yaw;applyPose(M,M.pose);if(M.o.visible)M.mouth?.(M);M.o.updateMatrixWorld(true);
  if(!stop){checkSwordHit();updateShots(slow)}
  syncBattle(dt);
  updTrail();updFx(dt);updCam(dt,I.focus);updDmg(dt);
@@ -138,8 +139,8 @@ function poseHunter(dt){
 }
 function announce(from){
  if(def.phase==='wave'){
-  if(WAVES[def.wave-1].boss){showMsg('暴角獣 襲来','猟火の炉を守れ');sfx('bossWave')}
-  else{showMsg('第'+def.wave+'波','獣が森から来る');sfx('wave')}
+  if(stage.waves[def.wave-1].boss){showMsg(boss.name+' 襲来','猟火の炉を守れ');sfx('bossWave')}
+  else{showMsg('第'+def.wave+'波',waveLanes().length>2?'獣が3つの道から来る':'獣が森から来る');sfx('wave')}
  }else if(def.phase==='prep'&&from==='wave'){sfx('clear');showMsg('波を越えた','強化を1つ選べます')}
  else if(def.phase==='won'){sfx('win');finish(true)}
  else if(def.phase==='lost'){sfx('lose');finish(false)}
@@ -152,10 +153,12 @@ function stuck(text){
 }
 async function start(){
  loading(online?'部屋につないでいます…':'読み込んでいます…');
- const room=online?await createPeerRoom(mode,params.get('code')||'','satomori',{retry:mode==='lguest'?20:0}):null;
+ const saved=readPlace(),code=placeCode(params.get('stage')||saved.stage,params.get('level')||saved.level);
+ const room=online?await createPeerRoom(mode,params.get('code')||'',code,{retry:mode==='lguest'?20:0}):null;
  if(room&&(mode==='host'||mode==='lhost')){$('room').hidden=false;$('room').textContent='部屋の番号 '+room.code}
- loading('草原と狩人を用意しています…');
- loadSounds();menuSounds();buildScene();
+ usePlace(room?room.bossId:code);
+ loading(stage.name+'と狩人を用意しています…');
+ loadSounds();menuSounds();await buildScene();
  const [body,motions]=await Promise.all([loadBody(lookOf(loadout)),loadHunterMotions(HN,{blocky:true}),loadBoss(scene),createDefense()]);
  hunterInit(Object.assign(body,{motionAssets:motions}),scene);initTrail();ghost=createGhost(scene);createMap();
  startBattle(room,()=>stuck('部屋の主との接続が切れました。'));

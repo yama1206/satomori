@@ -11,6 +11,9 @@ button{background:#5a3518;cursor:pointer}button:hover{background:#74471f}#solo{f
 #go{display:grid;gap:12px}#go div{display:grid;grid-template-columns:1fr 150px;gap:10px}
 #note{min-height:1.5em;margin:12px 0;color:#ffb090}
 
+/* 低い画面でも、1画面に収める */
+@media(max-height:820px){main{margin:14px 6vw}h1{font-size:54px}main>p{margin:2px 0 14px}#choices{gap:8px 12px;margin-bottom:16px}select,input,button{padding:9px 12px}#go{gap:9px}#note{margin:8px 0}}
+
 /* スマホの横持ち：選ぶ所と始める所を左右に並べる */
 @media(max-height:520px) and (orientation:landscape){
  main{width:auto;margin:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:26px;align-items:start}

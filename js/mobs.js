@@ -1,13 +1,18 @@
 // ===== 小型獣：道をたどって炉へ向かい、近くの狩人や設置物を襲う =====
 // ホストだけが考えて動かし、仲間の画面は送られた様子をなぞる。獣は自然の生き物なので、飾りや防具は付けない。
-import {createSlimes} from './slime.js?v=0.3.0';
-import {createBeasts} from './mob-beasts.js?v=0.3.0';
-import {hold} from './arena.js?v=0.3.0';
+import {createSlimes} from './slime.js?v=0.4.0';
+import {createBeasts} from './mob-beasts.js?v=0.4.0';
+import {hold} from './arena.js?v=0.4.0';
 
+export const MOB_NAMES = {slime:'スライム', field_rat:'ネズミ', wild_boar:'猪', forest_wolf:'森狼', beetle:'甲虫', worker_bee:'働き蜂'};
 export const MOB_DEFS = {
   slime:     {hp:230, atk:21, def:0, look:'slime', ai:'hop',   spd:3.0, r:.55, h:.9,  slam:1.9, wind:.8, wood:4},
   field_rat: {hp:80,  atk:10, def:0, look:'rat',   ai:'melee', spd:4.4, r:.32, h:.45, reach:.85, wind:.32, wood:2},
   wild_boar: {hp:200, atk:18, def:2, look:'boar',  ai:'dash',  spd:3.6, r:.55, h:.95, dash:13, reach:1.3, wind:.75, wood:6},
+  // 森の獣。guard：正面からの攻撃を弾く　heavy：ひるみにくい　fly：ふだん飛ぶ高さ（柵を越え、罠を踏まない）
+  forest_wolf: {hp:170, atk:18, def:0, look:'wolf',   ai:'dash',  spd:4.8, r:.55, h:1.05, dash:14, reach:1.3, wind:.6, wood:5},
+  beetle:      {hp:330, atk:22, def:5, look:'beetle', ai:'melee', spd:2.2, r:.7,  h:.85, reach:1.45, wind:.7, guard:true, heavy:true, wood:9},
+  worker_bee:  {hp:120, atk:14, def:0, look:'bee',    ai:'dash',  spd:4.4, r:.42, h:.8,  dash:12, reach:1.3, wind:.65, fly:1.05, wood:4},
 };
 const MIN_ATTACK_GAP = 3;
 
@@ -28,12 +33,12 @@ export function createMobs(ctx) {
     rig.o.traverse(o => { if (o.isMesh) o.castShadow = true; });
     rig.o.scale.setScalar(scale); scene.add(rig.o);
     const hp = Math.round(d.hp*(opts.share || 1));
-    const m = {uid:++serial, id, d, rig, J:rig.J, o:rig.o, x, z, yaw:opts.yaw ?? 0, scale, hp, maxHp:hp, state:'chase', t:0, idle:rnd(0, 9), hx:x, ph:rnd(0, 6), aggro:true, cd:rnd(.3, 1.2), alt:0,
+    const m = {uid:++serial, id, d, rig, J:rig.J, o:rig.o, x, z, yaw:opts.yaw ?? 0, scale, hp, maxHp:hp, state:'chase', t:0, idle:rnd(0, 9), hx:x, ph:rnd(0, 6), aggro:true, cd:rnd(.3, 1.2), alt:d.fly || 0, fallV:0,
       moving:false, speedNow:0, dead:false, hate:0, lane:opts.lane, step:1, side:rnd(-1.6, 1.6)};
     list.push(m); place(m);
     return m;
   }
-  const place = m => { m.o.position.set(m.x, 0, m.z); m.o.rotation.y = m.yaw; };
+  const place = m => { m.o.position.set(m.x, m.alt, m.z); m.o.rotation.y = m.yaw; };
   function remove(i) { const m = list[i]; scene.remove(m.o); m.rig.dispose?.(); if (m.mark) m.mark.life = 0; list.splice(i, 1); }
   const clear = () => { while (list.length) remove(0); };
   function mark(x, z, r, life) {
@@ -60,6 +65,11 @@ export function createMobs(ctx) {
     if (d > m.d.reach*m.scale+.45) return false;
     return d < .6 || (dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/d > .45;
   }
+  // 飛ぶ獣の高さ（足の先から地面まで）。攻撃の時と息切れの時は低くなるので、近くの武器も届く
+  function fly(m, dt) {
+    const h = m.d.fly, [to, rate] = {wind:[h+.3, 5], dash:[.3, 7], strike:[.45, 14], hit:[.35, 9], recover:[.45, 4]}[m.state] || [h, 3];
+    m.alt += (to-m.alt)*Math.min(1, dt*rate);
+  }
   const attacking = state => state === 'wind' || state === 'strike' || state === 'dash';
   function begin(m, state) {
     // 空振りでもひるみでも、次の攻撃まで間をあける
@@ -73,12 +83,14 @@ export function createMobs(ctx) {
     const walk = (speed, dir = m.yaw) => { m.x += Math.sin(dir)*speed*dt; m.z += Math.cos(dir)*speed*dt; m.moving = speed > .05; m.speedNow = speed; };
     m.moving = false; m.speedNow = 0; m.cd -= dt; m.t += dt; m.hate = Math.max(0, m.hate-dt);
     switch (m.state) {
-      case 'hit': if (m.t > .32) begin(m, 'chase'); return;
+      case 'hit': if (m.t > (d.heavy ? .6 : .32)) begin(m, 'chase'); return;
       case 'recover': turn(face, 2.5); if (m.t > .7) begin(m, 'chase'); return;
       case 'chase': {
-        turn(face, 5.5);
+        turn(face, d.heavy ? 2.4 : 5.5);
         if (goal.way) { walk(d.spd); return; }
         const aligned = Math.abs(wrapA(face-m.yaw)) < .5;
+        // 飛ぶ獣は、次の攻撃まで相手のまわりを回る
+        if (d.fly && m.cd > 0 && dist < 5.5) { walk(d.spd*.5, face+(m.side < 0 ? -1 : 1)*(dist < 3.4 ? 2.1 : 1.35)); return; }
         if (d.ai === 'dash') {
           if (dist > 3.2 && dist < 11 && m.cd <= 0 && aligned) { begin(m, 'wind'); m.dashMode = true; }
           else if (dist < 1.6 && m.cd <= 0 && aligned) { begin(m, 'wind'); m.dashMode = false; }
@@ -124,12 +136,14 @@ export function createMobs(ctx) {
       const m = list[i]; m.idle += dt;
       if (m.dead) {
         m.t += dt;
+        if (m.alt > 0) { m.fallV += 9.8*dt; m.alt = Math.max(0, m.alt-m.fallV*dt); if (!m.alt) ctx.dust(V(m.x, 0, m.z), 4, .4); }
         if (m.rig.kind === 'slime') slimes.die(m, dt); else { beasts.die(m); m.o.rotation.z = m.fall*clamp(m.t/.35, 0, 1)*Math.PI/2; }
-        if (m.t > 1.6) m.o.position.y = -(m.t-1.6)*.8;
+        m.o.position.y = m.t > 1.6 ? -(m.t-1.6)*.8 : m.alt;
         if (m.t > 3) remove(i);
         continue;
       }
       if (ctx.follow()) follow(m, dt); else think(m, dt);
+      if (m.d.fly) fly(m, dt);
       ANIM[m.rig.kind](m, dt);
     }
     for (let i = 0; i < list.length; i++) { // 体の押し合い
@@ -143,7 +157,7 @@ export function createMobs(ctx) {
         const dx = H.x-a.x, dz = H.z-a.z, d = Math.hypot(dx, dz), r = a.d.r*a.scale+.35;
         if (d < r && d > 1e-4) { H.x = a.x+dx/d*r; H.z = a.z+dz/d*r; }
       }
-      ctx.block(a, a.d.r*a.scale); hold(a, 46, a.d.r*a.scale); place(a);
+      if (!a.d.fly) ctx.block(a, a.d.r*a.scale); hold(a, 46, a.d.r*a.scale); place(a);
     }
     for (let i = marks.length-1; i >= 0; i--) {
       const k = marks[i]; k.t += dt;
@@ -156,7 +170,8 @@ export function createMobs(ctx) {
   function spheres() {
     const out = [];
     for (const m of list) if (!m.dead) {
-      const r = Math.max(.6, m.d.r*m.scale*1.2), y = Math.max(r*.7, m.d.h*m.scale*.45);
+      const r = Math.max(.6, m.d.r*m.scale*1.2), y = m.d.fly ? m.alt+.4*m.scale : Math.max(r*.7, m.d.h*m.scale*.45);
+      if (m.d.fly) { out.push(['mob:'+m.uid, V(m.x, y, m.z), r], ['mob:'+m.uid, V(m.x, Math.max(r*.7, y-r), m.z), r*.9]); continue; } // 下からも届くように
       out.push(['mob:'+m.uid, V(m.x, y, m.z), r], ['mob:'+m.uid, V(m.x, y+r*1.1, m.z), r*.9]);
     }
     return out;
@@ -165,13 +180,17 @@ export function createMobs(ctx) {
   // 戻り値：実際のダメージ。from が狩人なら、しばらくその近くの狩人を追いかける
   function strike(m, amount, from, heavy = true) {
     if (!m || m.dead) return null;
-    const dmg = Math.max(1, Math.round(amount*(1-m.d.def*.04)));
-    if (ctx.follow()) { ctx.strike(m, amount, from); return {dmg, m}; } // 体力を減らすのはホスト
+    let dmg = Math.max(1, Math.round(amount*(1-m.d.def*.04))), guarded = false;
+    if (m.d.guard && from) { // 硬い正面（左右70度まで）は、ほとんど通らない
+      const fx = from.x-m.x, fz = from.z-m.z, d = Math.hypot(fx, fz) || 1;
+      if ((fx*Math.sin(m.yaw)+fz*Math.cos(m.yaw))/d > .342) { dmg = Math.max(1, Math.round(dmg*.4)); guarded = true; }
+    }
+    if (ctx.follow()) { ctx.strike(m, amount, from); return {dmg, guarded, m}; } // 体力を減らすのはホスト
     m.hp -= dmg; if (from) m.hate = 5;
-    if (m.hp <= 0) { fell(m); return {dmg, killed:true, m}; }
-    if (heavy && m.state !== 'dash') { begin(m, 'hit'); if (m.mark) m.mark.life = 0; }
-    if (from) { const fx = m.x-from.x, fz = m.z-from.z, d = Math.hypot(fx, fz) || 1; m.x += fx/d*.35; m.z += fz/d*.35; }
-    return {dmg, m};
+    if (m.hp <= 0) { fell(m); return {dmg, guarded, killed:true, m}; }
+    if (heavy && m.state !== 'dash' && (!m.d.heavy || dmg > m.maxHp*.35)) { begin(m, 'hit'); if (m.mark) m.mark.life = 0; }
+    if (from && !m.d.heavy) { const fx = m.x-from.x, fz = m.z-from.z, d = Math.hypot(fx, fz) || 1; m.x += fx/d*.35; m.z += fz/d*.35; }
+    return {dmg, guarded, m};
   }
   function fell(m) { m.dead = true; m.t = 0; m.fall = Math.random() < .5 ? 1 : -1; if (m.mark) m.mark.life = 0; ctx.onKill(m); }
 
@@ -205,6 +224,6 @@ export function createMobs(ctx) {
     if (m.state === 'strike' && m.d.ai === 'hop' && !m.hitDone && m.t >= .5) { m.hitDone = true; land(m); }
   }
   const alive = () => list.filter(m => !m.dead).length;
-  const load = () => beasts.load(Object.values(MOB_DEFS).map(d => d.look).filter(look => look !== 'slime'));
+  const load = ids => beasts.load(ids.map(id => MOB_DEFS[id].look).filter(look => look !== 'slime'));
   return {list, load, spawn, clear, update, spheres, strike, byPart, byUid, alive, pack, unpack};
 }

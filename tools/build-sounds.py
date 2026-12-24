@@ -117,4 +117,18 @@ def main():
     # ---------- 鳴りつづける音（つなぎ目は js/sound.js が消す） ----------
     save('fire', R('x_fireplace-sound-loop/fire.wav', 1, 2, 11), loud=.09, kbps=64, once=False)
     save('forest', R('Forest_Ambience.mp3', 1, 1, 26), loud=.05, kbps=64, once=False)
+    # ---------- 森の獣（乱数の順を変えないよう、最後に足す） ----------
+    def buzz(f, seconds, rise=0): # 蜂の羽音：こまかくふるえる低い音
+        t = np.arange(int(seconds*SR))/SR; p = 2*np.pi*np.cumsum(f*(1+rise*t/seconds+.03*np.sin(2*np.pi*23*t)))/SR
+        return sum(np.sin(p*k)/k for k in range(1, 9))*np.sin(np.pi*np.minimum(1, t/seconds))**.5*(.8+.2*np.sin(2*np.pi*31*t))
+    several('wolf', [R('barking_01.ogg', .85), R('barking_02.ogg', .85)], loud=.17)
+    save('wolfHurt', R('barking_02.ogg', 1.25), loud=.12)
+    save('wolfDie', mix((R('barking_01.ogg', .62), 1, 0), (R('dropLeather.ogg', .9), .6, .3)), loud=.16)
+    save('howl', mix((R('howl.ogg', .55), 1, 0), (R('howl.ogg', .57), .4, .3)), loud=.27)
+    several('beetle', [R(f'bug_0{i}.ogg', .7) for i in (1, 2)], loud=.13)
+    save('beetleHurt', R('bug_03.ogg', .8), loud=.12)
+    save('beetleDie', mix((R('bug_04.ogg', .6), 1, 0), (R('wood_hit_09.ogg', .7), .5, .2)), loud=.16)
+    several('bee', [buzz(170, .5, .25), buzz(185, .42, .35)], loud=.09)
+    save('beeHurt', buzz(230, .2, -.3), loud=.09)
+    save('beeDie', buzz(210, .55, -.6), loud=.1)
 main()

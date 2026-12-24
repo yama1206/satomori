@@ -1,15 +1,16 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.3.0';
-import {H,M,$,ranged} from './state.js?v=0.3.0';
-import {FIELD,onScreen} from './stage.js?v=0.3.0';
-import {CORE_MAX,MOBS,WAVES,WORKS,def,waiting} from './defense.js?v=0.3.0';
-import {KINDS} from './structures.js?v=0.3.0';
-import {BOONS} from './boons.js?v=0.3.0';
-import {RESPAWN} from './hunter.js?v=0.3.0';
-import {device} from './input.js?v=0.3.0';
-import {padName} from './pad-nav.js?v=0.3.0';
-import {run} from './rounds.js?v=0.3.0';
-import {snapshot,transport} from './battle.js?v=0.3.0';
+import {V} from './kit.js?v=0.4.0';
+import {H,M,$,ranged} from './state.js?v=0.4.0';
+import {boss as beast,stage} from './stages.js?v=0.4.0';
+import {FIELD,onScreen} from './stage.js?v=0.4.0';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.4.0';
+import {KINDS} from './structures.js?v=0.4.0';
+import {BOONS} from './boons.js?v=0.4.0';
+import {RESPAWN} from './hunter.js?v=0.4.0';
+import {device} from './input.js?v=0.4.0';
+import {padName} from './pad-nav.js?v=0.4.0';
+import {run} from './rounds.js?v=0.4.0';
+import {snapshot,transport} from './battle.js?v=0.4.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';
@@ -20,13 +21,14 @@ const named=text=>pad()?text.replace(/[×○□△]|[LR][123]/g,b=>padName(BUTTO
 // ---------- 小さな地図 ----------
 let base,g,K,X,Y,wait=0;
 export function createMap(){
+ put('bossname',beast.name);
  const cv=$('map'),size=FIELD.size;cv.width=420;cv.height=Math.round(420*size.z/size.x);
  K=cv.width/size.x;X=x=>(x+size.x/2)*K;Y=z=>(z+size.z/2)*K;g=cv.getContext('2d');
  base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;
  const b=base.getContext('2d'),image=b.createImageData(cv.width,cv.height);
  for(let j=0;j<cv.height;j++)for(let i=0;i<cv.width;i++){
   const x=(i+.5)/K-size.x/2,z=(j+.5)/K-size.z/2,d=FIELD.land(x,z);
-  image.data.set(d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
+  image.data.set(FIELD.stream(x,z)<FIELD.creekWide&&d<.6?[70,140,170,235]:d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
  }
  b.putImageData(image,0,0);
 }
@@ -34,6 +36,9 @@ const dot=(x,z,r,color)=>{g.fillStyle=color;g.beginPath();g.arc(X(x),Y(z),r,0,7)
 function drawMap(){
  g.clearRect(0,0,base.width,base.height);g.drawImage(base,0,0);g.strokeStyle='#1a1408';g.lineWidth=2;
  for(const s of WORKS.list){g.fillStyle='#f0e2b8';g.fillRect(X(s.x)-4,Y(s.z)-4,8,8);g.strokeRect(X(s.x)-4,Y(s.z)-4,8,8)}
+ if(def.phase==='prep'){ // 次の波が来る口
+  g.globalAlpha=.6+.35*Math.sin(performance.now()/220);for(const i of waveLanes()){const {x,z}=FIELD.lanes[i].points[0];dot(x,z,13,'#ff5a30')}g.globalAlpha=1;
+ }
  dot(FIELD.fire.x,FIELD.fire.z,11,'#ff9038');
  for(const m of MOBS.list)if(!m.dead)dot(m.x,m.z,5,'#e84a34');
  if(!M.dead)dot(M.x,M.z,11,'#c01c1c');
@@ -55,12 +60,13 @@ export function drawHud(dt,build){
  wide('hpfill',H.hp/H.maxHp);H.hpR+=(H.hp-H.hpR)*Math.min(1,dt*2);wide('hpold',H.hpR/H.maxHp);wide('stfill',H.st/100);
  wide('corefill',def.core/CORE_MAX);put('coretext','猟火の炉　'+Math.ceil(def.core));$('core').classList.toggle('danger',def.core<CORE_MAX*.3);
  put('wood','木材 '+def.wood);
- const last=def.wave===WAVES.length,mates=snapshot?.players.length||1;
- put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${WAVES.length}`);
+ const last=def.wave===stage.waves.length,mates=snapshot?.players.length||1;
+ put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${stage.waves.length}`);
  if(def.phase==='prep'){
   const ready=def.ready.includes(transport.id),key=pad()?'十字↑':'Enter';
   put('state',(waiting()?'仲間を待っています':'次の波まで '+Math.max(0,Math.ceil(def.timer))+'秒')+(mates>1?`　準備 ${def.ready.length}／${mates}`:'')+`　${key} で${ready?'取り消し':'準備完了'}`);
  }else put('state',def.phase==='wave'?'残りの獣 '+def.left:'');
+ const next=def.phase==='prep'&&!run.choices;show('next',next);if(next)put('next','次に来る獣：'+(last?beast.name+'・':'')+forecast(mates));
  const boss=!M.dead;show('boss',boss);if(boss)wide('bossfill',M.hp/M.maxHp);
  // 設置
  show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　炉のそばにいると体力が戻る'));

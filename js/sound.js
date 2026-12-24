@@ -4,6 +4,7 @@ const BANK={
  swing:[2,.5,.08,.04],swingBig:[2,.75,.06,.05],hit:[3,.8,.08,.03],hitBig:[2,1,.05,.03],guard:[2,.8,.05,.05],hurt:[2,.9,.06,.08],roll:[2,.7,.06,.1],draw:[1,.7,.03,.1],sheathe:[1,.7,.03,.1],
  bowDraw:[1,.7,.05,.2],bowShoot:[2,.8,.05,.05],arrowHit:[2,.7,.08,.03],charge1:[1,.7,0,.1],charge2:[1,.75,0,.1],charge3:[1,.85,0,.1],step:[4,.45,.08,.08],down:[1,.9,0,.3],rise:[1,.8,0,.5],thunder:[1,.8,.06,.1],
  boar:[2,.8,.1,.12],boarHurt:[1,.7,.1,.12],boarDie:[1,.8,.08,.08],rat:[2,.6,.12,.1],ratHurt:[1,.6,.1,.1],ratDie:[1,.7,.1,.08],slime:[3,.5,.12,.1],slimeHurt:[1,.7,.1,.1],slimeSlam:[1,.9,.08,.08],slimeDie:[1,.8,.08,.08],
+ wolf:[2,.7,.1,.15],wolfHurt:[1,.6,.1,.12],wolfDie:[1,.7,.08,.08],beetle:[2,.7,.1,.12],beetleHurt:[1,.6,.1,.1],beetleDie:[1,.8,.08,.08],bee:[2,.6,.1,.12],beeHurt:[1,.6,.1,.1],beeDie:[1,.7,.1,.08],howl:[1,1,.02,1],
  roar:[1,1,.02,1],growl:[3,.7,.05,.6],bullHurt:[1,.9,.03,.5],bullDie:[1,1,0,1],hoof:[2,.55,.08,.05],scrape:[2,.8,.05,.1],stomp:[2,1,.04,.08],
  build:[1,.9,.04,.05],sell:[1,.8,.04,.05],break:[1,.9,.06,.05],woodHit:[3,.7,.08,.12],trap:[1,.7,.06,.05],tower:[1,.55,.08,.05],deny:[1,.7,0,.15],core:[2,1,.04,.2],alarm:[1,.8,0,2],
  wave:[1,1,0,.5],bossWave:[1,1,0,.5],clear:[1,1,0,.5],win:[1,1,0,.5],lose:[1,1,0,.5],tick:[1,.7,0,.2],ready:[1,.8,0,.1],move:[1,.6,.02,.03],ok:[1,.7,0,.05],back:[1,.7,0,.05],boon:[1,.9,0,.1],
@@ -18,7 +19,7 @@ export function saveVolume(v){try{localStorage.setItem(KEY,v)}catch{}if(master)m
 export const ear={x:0,z:0,yaw:0};
 let AC=null,master=null,playing=0;const files=new Map(),sounds=new Map(),before=new Map(),last=new Map(),loops=new Map();
 
-const url=name=>`snd/${name}.mp3?v=0.3.0`;
+const url=name=>`snd/${name}.mp3?v=0.4.0`;
 const get=name=>fetch(url(name)).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).catch(error=>{console.warn('音を読み込めませんでした',name,error);return null});
 // 先に読んでおき、音を出せるようになったら使える形に直す
 export function loadSounds(names=[...Object.keys(BANK),...Object.keys(LOOPS)]){
