@@ -1,17 +1,16 @@
 // 守りの決まり：波・炉・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.2.0';
-import {M,online,scene} from './state.js?v=0.2.0';
-import {FIELD,HEARTH} from './stage.js?v=0.2.0';
-import {CORE_R,nextOnLane} from './field-map.js?v=0.2.0';
-import {createMobs,MOB_DEFS} from './mobs.js?v=0.2.0';
-import {createStructures,KINDS} from './structures.js?v=0.2.0';
-import {TEAM} from './boons.js?v=0.2.0';
-import {authority,transport} from './battle.js?v=0.2.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.2.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.2.0';
-import {hDamage} from './hunter.js?v=0.2.0';
-import {addFx,dust,shake} from './fx.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.3.0';
+import {M,online,scene} from './state.js?v=0.3.0';
+import {FIELD,HEARTH} from './stage.js?v=0.3.0';
+import {CORE_R,nextOnLane} from './field-map.js?v=0.3.0';
+import {createMobs,MOB_DEFS} from './mobs.js?v=0.3.0';
+import {createStructures,KINDS} from './structures.js?v=0.3.0';
+import {TEAM} from './boons.js?v=0.3.0';
+import {authority,transport} from './battle.js?v=0.3.0';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.3.0';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.3.0';
+import {hDamage} from './hunter.js?v=0.3.0';
+import {addFx,dust,shake} from './fx.js?v=0.3.0';
 
 // 波ごとの獣の数。最後は暴角獣
 export const WAVES=[
@@ -28,7 +27,7 @@ let queue=[],gap=0,quiet=0,waveSize=0,sendAt=0,struck='';
 
 export async function createDefense(){
  WORKS=createStructures({scene,beasts,power:()=>def.team});
- MOBS=createMobs({T,scene,SPH,V,rnd,clamp,wrapA,joint,addFx,dust,shake,sfx,
+ MOBS=createMobs({T,scene,SPH,V,rnd,clamp,wrapA,joint,addFx,dust,shake,
   follow:()=>!authority,goal,victims,hurt,
   strike:(m,amount,from)=>transport.send({type:'mob-strike',uid:m.uid,amount,x:from.x,z:from.z}),
   onKill(m){if(authority)def.wood+=Math.round(m.d.wood*(1+def.team.wood))},
@@ -56,7 +55,7 @@ function hurt(damage,kind,fx,fz,p){
  else if(p.id===transport.id)hDamage(damage,kind,fx,fz);
  else transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});
 }
-function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);HEARTH.hit();sfx('stomp')}
+function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);HEARTH.hit()}
 
 // 櫓と罠がねらう相手
 function beasts(){

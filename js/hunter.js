@@ -1,12 +1,12 @@
 // 狩人：操作に合わせた動き・技のつなぎ・被弾
-import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.2.0';
-import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.2.0';
-import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
-import {sparks,flashCharge} from './fx.js?v=0.2.0';
-import {shake} from './fx.js?v=0.2.0';
-import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.2.0';
-import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.2.0';
+import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.3.0';
+import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.3.0';
+import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.3.0';
+import {sfx} from './sound.js?v=0.3.0';
+import {sparks,flashCharge} from './fx.js?v=0.3.0';
+import {shake} from './fx.js?v=0.3.0';
+import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.3.0';
+import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.3.0';
 
 const FULL_HP=150;
 export const RESPAWN=8; // 力尽きてから、里で起き上がるまでの秒数
@@ -75,13 +75,14 @@ export function hLoco(out,dt){
 }
 export function pressedBtn(I){return I.both?'both':I.tri?'tri':I.cir?'cir':I.r2?'r2':null}
 export function pickMove(map,btn){let id=map?.[btn];if(id&&HC['atk_'+id]?.demonOnly&&!H.demon)id=map.tri;return id&&HC['atk_'+id]?id:null}
-export function toggleDemon(){if(H.demon){H.demon=false;sfx('sheathe')}else if(H.st>10)hStart('atk_demon')}
+export function toggleDemon(){if(H.demon){H.demon=false}else if(H.st>10)hStart('atk_demon')}
 export function hStart(a){const fromAtk=H.act.startsWith('atk');setAct(H,a,a==='roll'||a==='hop'?0.06:a.startsWith('atk')?(fromAtk?0.07:0.1):0.12);H.hitIdx=-1;H.struck.clear();
  if(a.startsWith('atk')){const c=HC[a];H.charge=0;H.chargeT=0;H.released=false;H.drawAtk=!H.drawn;H.drawn=true;H.trail.length=0;H.queued=null;H.countered=false;
-  if(c.hit)sfx('swing0');
+  if(c.hit&&!ranged&&c.hold===undefined)H.whoosh='swing';if(ranged)sfx('bowDraw');
   if(H.chargeCarry&&c.hold!==undefined){H.charge=H.chargeCarry;flashCharge(H.charge)}H.chargeCarry=0;
   if(H.aiming||H.focusMode||ranged)H.yaw=view.camYaw;
  }
+ if(a==='roll'||a==='hop')sfx('roll');
  if(a==='roll'){H.rollMoving=H.wantDir!=null&&H.spd>1.2;H.st-=25;H.stT=0.6;H.rollDir=H.wantDir??H.yaw;H.yaw=H.rollDir;
   // 弓：回避すると次の射撃の溜め段階が1つ上がる（チャージステップ）
   if(MOVESET.aim&&H.drawn&&weaponType.charge)H.chargeCarry=Math.min((H.lastCharge||0)+1,weaponType.charge.levels.length);}
@@ -141,16 +142,18 @@ export function hUpdate(dt,I){const c=HC[H.act];H.inv=Math.max(0,H.inv-dt);
  const t0=H.t;let rate=H.demon&&H.act.startsWith('atk')?1.15:H.act==='draw'&&H.queued?1.8:1;
  if(c&&c.hold!==undefined&&H.t>=c.hold&&H.chargeT>=0&&!H.released){ // ため：ボタンを押し続けると構えたままためる
   const levels=weaponType.charge?.levels||[.55,1.1];
-  if(I[c.holdBtn+'Held']&&H.chargeT<(ranged?60:levels.at(-1)+.35)){H.t=c.hold;H.chargeT+=dt;const lv=Math.max(H.charge,levels.filter(time=>H.chargeT>=time).length);if(lv>H.charge){H.charge=lv;flashCharge(lv)}rate=0;if(ranged||H.aiming)H.yaw=view.camYaw}else{H.released=true;if(H.charge)sfx('swing'+Math.min(3,H.charge))}}
+  if(I[c.holdBtn+'Held']&&H.chargeT<(ranged?60:levels.at(-1)+.35)){H.t=c.hold;H.chargeT+=dt;const lv=Math.max(H.charge,levels.filter(time=>H.chargeT>=time).length);if(lv>H.charge){H.charge=lv;flashCharge(lv)}rate=0;if(ranged||H.aiming)H.yaw=view.camYaw}else{H.released=true;if(!ranged)H.whoosh=H.charge?'swingBig':'swing'}}
  if(rate)H.t+=dt*rate;
+ // 風切りは、刃が当たる少し前に
+ if(H.whoosh&&c?.hit&&H.t>=c.hit[0]-.12){sfx(H.whoosh);H.whoosh=null}
  if(H.act.startsWith('atk')&&H.t<0.12&&ang!==null&&!ranged&&!H.aiming&&!H.focusMode){H.yaw+=clamp(wrapA(ang-H.yaw),-8*dt,8*dt)}
  if(c?.move)for(const [a,b,dist,ease=EASE.sio] of c.move){const u0=clamp((t0-a)/(b-a),0,1),u1=clamp((H.t-a)/(b-a),0,1),d=(ease(u1)-ease(u0))*dist*(H.act.startsWith('atk')?1+H.charge*0.1:H.act==='hop'?H.hopSign:1);H.x+=Math.sin(H.yaw)*d;H.z+=Math.cos(H.yaw)*d}
- if(c?.hits){const i=c.hits.findIndex(w=>H.t>=w[0]&&H.t<=w[1]);if(i>=0&&i!==H.hitIdx){H.hitIdx=i;H.hitDone=false;H.struck.clear();if(i>0)sfx('swing0')}}
- if(H.act.startsWith('atk')&&H.drawAtk&&!H.inHand&&H.t>Math.min(.22,c.dur*.23))holdSword(true);
- if(H.act==='atk_demon'&&!H.demon&&H.t>=c.dur*.6){H.demon=true;sfx('charge2')}
+ if(c?.hits){const i=c.hits.findIndex(w=>H.t>=w[0]&&H.t<=w[1]);if(i>=0&&i!==H.hitIdx){H.hitIdx=i;H.hitDone=false;H.struck.clear();if(i>0)sfx('swing')}}
+ if(H.act.startsWith('atk')&&H.drawAtk&&!H.inHand&&H.t>Math.min(.22,c.dur*.23)){holdSword(true);sfx('draw')}
+ if(H.act==='atk_demon'&&!H.demon&&H.t>=c.dur*.6){H.demon=true}
  if(H.act==='draw'){
   const btn=pressedBtn(I);if(btn)H.queued=btn;
-  if(!H.inHand&&H.t>=c.swap){holdSword(true);H.drawn=true}
+  if(!H.inHand&&H.t>=c.swap){holdSword(true);H.drawn=true;sfx('draw')}
   // 抜刀攻撃は、剣を振りかぶったところで技へつなぐ（遅くならないように）
   if(H.t>=c.dur*(H.queued?.7:1)&&H.queued){const id=pickMove(MOVESET.start,H.queued);H.queued=null;if(id){hStart('atk_'+id);H.t=(HC['atk_'+id].hold??0)*.6;return}}
  }
@@ -184,12 +187,12 @@ export function hDamage(dmg,kind,fx,fz){
  const armored=Boolean(!poison&&cur?.armor&&H.t<=(cur.hit?.[1]??0)+.05);
  if(!poison&&(H.guard||counterGuard)){H.st=Math.max(0,H.st-16);H.stT=.55;dmg*=weaponType.guard?.mult??.5}
  if(armored)dmg*=.7;
-  H.hp=Math.max(0,H.hp-Math.max(1,Math.round(dmg)));sfx('hurt');
+  H.hp=Math.max(0,H.hp-Math.max(1,Math.round(dmg)));sfx(H.guard||counterGuard?'guard':'hurt');
  if(!poison)shake(kind==='down'?0.35:0.15);
  const l=Math.hypot(fx,fz)||1;if(H.inHand&&!H.drawn)holdSword(false);
- if(H.hp<=0){H.dead=0.001;setAct(H,'down',0.08);H.t=0;H.kbx=fx/l*7;H.kbz=fz/l*7;return true}
+ if(H.hp<=0){sfx('down');H.dead=0.001;setAct(H,'down',0.08);H.t=0;H.kbx=fx/l*7;H.kbz=fz/l*7;return true}
  if(poison)return true;
- if(H.guard||counterGuard){H.inv=.2;if(counterGuard){H.countered=true;sparks(V(H.x,1.2,H.z),6,false);sfx('stomp')}return true}
+ if(H.guard||counterGuard){H.inv=.2;if(counterGuard){H.countered=true;sparks(V(H.x,1.2,H.z),6,false);}return true}
  if(armored){H.inv=.15;return true}
  if(kind==='down'){setAct(H,'down',0.06);H.kbx=fx/l*8;H.kbz=fz/l*8;H.yaw=Math.atan2(-fx,-fz)}else{setAct(H,'hit',0.05);H.kbx=fx/l*4;H.kbz=fz/l*4}
  H.inv=0.25;H.released=false;H.queued=null;return true}

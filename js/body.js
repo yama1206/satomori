@@ -1,19 +1,19 @@
 // 狩人ひとり分の体：防具・顔・武器。自分にも仲間にも使う
-import {T,gtex} from './kit.js?v=0.2.0';
-import {WEAPONS} from './state.js?v=0.2.0';
-import {HN,SK,makeHunterRig} from '../lib/jsm/hunter/hunter-rig.js?v=0.2.0';
-import {catalog,wardrobe} from '../lib/jsm/hunter/wardrobe.js?v=0.2.0';
-import {normalizeAppearance} from '../lib/jsm/hunter/appearance.js?v=0.2.0';
-import {buildModelSword,mountGear,sheatheWeapon} from '../lib/jsm/hunter/weapon-grip.js?v=0.2.0';
-import {light} from './device.js?v=0.2.0';
-import {loadWeaponAsset} from '../lib/jsm/hunter/weapon-models.js?v=0.2.0';
+import {T,gtex} from './kit.js?v=0.3.0';
+import {WEAPONS} from './state.js?v=0.3.0';
+import {HN,SK,makeHunterRig} from '../lib/jsm/hunter/hunter-rig.js?v=0.3.0';
+import {catalog,wardrobe} from '../lib/jsm/hunter/wardrobe.js?v=0.3.0';
+import {normalizeAppearance} from '../lib/jsm/hunter/appearance.js?v=0.3.0';
+import {buildModelSword,mountGear,sheatheWeapon} from '../lib/jsm/hunter/weapon-grip.js?v=0.3.0';
+import {light} from './device.js?v=0.3.0';
+import {loadWeaponAsset} from '../lib/jsm/hunter/weapon-models.js?v=0.3.0';
 
 const SLOTS=['head','body','arm','waist','leg'];
 let sets=null;
 export async function loadBody(look){
  sets??=catalog();
  const all=await sets,weapon=Object.hasOwn(WEAPONS,look.weapon)?WEAPONS[look.weapon]:WEAPONS.greatsword;
- const model=await loadWeaponAsset(weapon.id,'?v=0.2.0');
+ const model=await loadWeaponAsset(weapon.id,'?v=0.3.0');
  if(!model)throw new Error('武器を読み込めませんでした');
  const appearance=normalizeAppearance(look.appearance),{sword,bladeMat,gear,arrow}=buildModelSword(model,gtex);
  const rig=makeHunterRig(T,true,true,appearance.sex),clothes=wardrobe(rig,all,appearance.sex);

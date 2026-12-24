@@ -1,14 +1,13 @@
 // 暴角獣の考え方と、技の進み方（ホストだけが動かす）
-import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.2.0';
-import {M,ranged} from './state.js?v=0.2.0';
-import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.2.0';
-import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.2.0';
-import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.2.0';
-import {hold} from './arena.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
-import {shake,ring,dust} from './fx.js?v=0.2.0';
-import {authority,localBattle,transport} from './battle.js?v=0.2.0';
-import {nextOnLane} from './field-map.js?v=0.2.0';
+import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.3.0';
+import {M,ranged} from './state.js?v=0.3.0';
+import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.3.0';
+import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.3.0';
+import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.3.0';
+import {hold} from './arena.js?v=0.3.0';
+import {shake,ring,dust} from './fx.js?v=0.3.0';
+import {authority,localBattle,transport} from './battle.js?v=0.3.0';
+import {nextOnLane} from './field-map.js?v=0.3.0';
 
 const HP=6500;
 export async function loadBoss(scene){
@@ -78,7 +77,6 @@ export function mUpdate(dt){
   }
   if(M.t>=c.impact&&!M.ev.impact){
    M.ev.impact=true;
-   sfx(M.act==='leapSlam'||M.act==='shockFan'?'stomp':'swing1');
    if(M.act==='leapSlam'){
     const center=V(M.x,0,M.z);
     ring(center,'wave',attack?.areas[0].radius||4.45);dust(center,8,1.6);
@@ -97,8 +95,8 @@ export function mUpdate(dt){
  case 'idle':{M.spd*=Math.exp(-dt*6);fwd(M.spd);M.ph+=M.spd*dt/3.6;const tm=performance.now()/1000;const o=bullGait(null,M.ph,Math.min(1,M.spd/2),'walk');const n=M.rig.n*3;o[n]+=Math.sin(tm*1.8)*0.03;o[1*3+1]=Math.sin(tm*0.9)*0.15;M.tmp.set(o);if(M.t>M.wait)mDecide();break}
  case 'turn':{const st=turnTo(toP,(M.rage?2.4:1.8));M.ph+=Math.abs(st)*0.9;M.tmp.set(bullGait(null,M.ph,0.7,'walk'));if(Math.abs(wrapA(toP-M.yaw))<0.2||M.t>2.5)mDecide();break}
  case 'walk':{const pace=road?4.8:3.6;turnTo(road?Math.atan2(road.x-M.x,road.z-M.z):toP,road?2:1.3);M.spd+=(pace*s-M.spd)*dt*3;fwd(M.spd);M.ph+=M.spd*dt/3.6;M.tmp.set(bullGait(null,M.ph,1,'walk'));if(!road&&d<7.5&&M.t>.5||M.t>3.2)mDecide();break}
- case 'cprep':{turnTo(toP,2.2);const prepTime=M.t;sample(c,prepTime,M.tmp);for(const k of c.scrape)if(prepTime>=k&&!M.ev[k]){M.ev[k]=1;dust(M.o.localToWorld(V(-M.LX,0,M.FZ)),4,0.7);sfx('scrape')}
-  if(prepTime>=c.dur){M.dashT=0;setAct(M,'dash',0.15);sfx('roarS')}break}
+ case 'cprep':{turnTo(toP,2.2);const prepTime=M.t;sample(c,prepTime,M.tmp);for(const k of c.scrape)if(prepTime>=k&&!M.ev[k]){M.ev[k]=1;dust(M.o.localToWorld(V(-M.LX,0,M.FZ)),4,0.7)}
+  if(prepTime>=c.dur){M.dashT=0;setAct(M,'dash',0.15)}break}
  case 'dash':{
   const attack=authority.attack;
   if(attack?.attackId!=='cprep'){mIdle(.25);break}
@@ -109,15 +107,14 @@ export function mUpdate(dt){
   M.x=T.MathUtils.lerp(lane.x,lane.endX,progress);M.z=T.MathUtils.lerp(lane.z,lane.endZ,progress);
   M.ph+=Math.hypot(M.x-oldX,M.z-oldZ)/7.5;M.tmp.set(bullGait(null,M.ph,1,'gallop'));
   if(Math.random()<dt*14)dust(M.o.localToWorld(V(rnd(-0.7,0.7),0,rnd(-1.5,1.5))),1,0.6);
-  if(Math.random()<dt*6)sfx('step');
   if(progress>=1){M.spd=0;mStart('brake',0.15)}break}
  case 'brake':{M.spd*=Math.exp(-dt*4);fwd(M.spd);if(Math.random()<dt*25)dust(M.o.localToWorld(V(rnd(-0.8,0.8),0,M.FZ)),1,0.9);sample(c,M.t,M.tmp);if(M.t>=c.dur)mIdle(0.6);break}
- case 'roar':{sample(c,M.t,M.tmp);if(M.t>=c.shout&&M.t<c.shoutEnd){const n=M.rig.n*3;M.tmp[1*3+1]+=Math.sin(M.t*55)*0.06;M.tmp[0]+=Math.sin(M.t*41)*0.04;if(!M.ev.s){M.ev.s=1;sfx('roar');shake(0.25);}
+ case 'roar':{sample(c,M.t,M.tmp);if(M.t>=c.shout&&M.t<c.shoutEnd){const n=M.rig.n*3;M.tmp[1*3+1]+=Math.sin(M.t*55)*0.06;M.tmp[0]+=Math.sin(M.t*41)*0.04;if(!M.ev.s){M.ev.s=1;shake(0.25);}
   if(Math.floor(M.t*3)!==M.ev.r){M.ev.r=Math.floor(M.t*3);ring(M.J.head.localToWorld(V(0,0,1)),'roar')}shake(0.06)}
   if(M.t>=c.dur){M.seen=true;mIdle(0.3)}break}
- case 'stomp':{if(M.t<0.5)turnTo(toP,1.5);sample(c,M.t,M.tmp);if(M.t>=c.slam&&!M.ev.slam){M.ev.slam=1;const p=M.o.localToWorld(V(0,0,M.FZ+0.3));sfx('stomp');shake(0.5);ring(p,'wave');dust(p,14,1.6);}
+ case 'stomp':{if(M.t<0.5)turnTo(toP,1.5);sample(c,M.t,M.tmp);if(M.t>=c.slam&&!M.ev.slam){M.ev.slam=1;const p=M.o.localToWorld(V(0,0,M.FZ+0.3));shake(0.5);ring(p,'wave');dust(p,14,1.6);}
   if(M.t>=c.dur)mIdle(0.7);break}
- case 'butt':{if(M.t<0.4)turnTo(toP,2.0);sample(c,M.t,M.tmp);moveClip(M,c,dt*s);if(!M.ev.w&&M.t>0.5){M.ev.w=1;sfx('swing1')}
+ case 'butt':{if(M.t<0.4)turnTo(toP,2.0);sample(c,M.t,M.tmp);moveClip(M,c,dt*s);if(!M.ev.w&&M.t>0.5)M.ev.w=1
   if(M.t>=c.dur)mIdle(0.5);break}
  default:moveStep(c,dt*s);break;
  case 'flinch':{sample(c,M.t,M.tmp);if(M.t>=c.dur)mIdle(0.2);break}
@@ -129,7 +126,7 @@ function moveStep(c,dt){
  const move=moveOf('meadow_bull',M.act),attack=authority.attack;if(!move)return;
  if(attack?.attackId!==move.id&&M.t<move.beat){mIdle(.25);return}
  if(gallopAt(move,M.t)){
-  M.ph+=dt*2.2;M.tmp.set(bullGait(null,M.ph,1,'gallop'));if(Math.random()<dt*6)sfx('step');
+  M.ph+=dt*2.2;M.tmp.set(bullGait(null,M.ph,1,'gallop'));
  }else sample(c,M.t,M.tmp);
  if(attack?.attackId===move.id)Object.assign(M,placeAt(attack,move,M.t));
  if(M.t>=move.dur){M.yaw=wrapA(M.yaw);mIdle(.55)}
@@ -141,7 +138,7 @@ export function mDamage(dmg,part){
  if(!authority){localBattle.sendState();transport.send({type:'strike',damage:dmg,part,ranged});return}
  M.hp-=dmg;M.aggro=true;
  if(part==='head')M.headDmg+=dmg;M.anyDmg+=dmg;if(M.hp<M.maxHp*0.5)M.rage=true;
- if(M.hp<=0){M.dead=true;mStart('die',0.2);sfx('roar');return}
+ if(M.hp<=0){M.dead=true;mStart('die',0.2);return}
  if((M.headDmg>380||M.anyDmg>700)&&!['roar','flinch'].includes(M.act)){
-  M.headDmg=0;M.anyDmg=0;mStart('flinch',0.08);sfx('roarS')
+  M.headDmg=0;M.anyDmg=0;mStart('flinch',0.08)
  }}

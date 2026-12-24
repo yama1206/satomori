@@ -1,13 +1,13 @@
 // ===== 新しい攻撃の見た目（音・土けむり・飛ぶ物・根・舌・水） =====
 // 予告と同じスナップショットから作るので、ホストでもゲストでも同じように見える。
 import * as THREE from 'three';
-import {areaProgress} from './boss-battle.js?v=0.2.0';
+import {areaProgress} from './boss-battle.js?v=0.3.0';
 
 const COLORS = {rock:0x7d6f60, mud:0x6b4a2c, venom:0xa238e6, spore:0xb06ad0, rain:0xb06ad0, water:0x6fc4f0, tongue:0xff6f94, wind:0xe8f4ff,
   mudrush:0x6b4a2c, mudwave:0x6b4a2c, root:0x6a4c30, spike:0x8a7a68,
   fire:0xff7a1e, firerush:0xff7a1e, lava:0xff5a14, ice:0xbfeeff, icerush:0xbfeeff, icicle:0xa8e2ff, crystal:0x6fe0ff, dark:0x8a4af0, darkrush:0x8a4af0, bone:0xd8ccb0,
   thunder:0xffe14a, thunderrush:0xffe14a, splash:0x6fc4f0, splashrush:0x6fc4f0, tsunami:0x6fc4f0};
-const SOUND = {slash:'swing1', tongue:'swing1', wind:'swing1', water:'swing1', rush:'roarS', mudrush:'roarS', thunderrush:'roarS', splashrush:'roarS', firerush:'roarS', icerush:'roarS', darkrush:'roarS', howl:'roar'};
+const SILENT = new Set(['slash', 'wind', 'rush', 'howl']); // 風切り・足音・声は listen.js が鳴らす
 // 吹きつける物・地面から突き出す物・自分で光る物
 const BEAMS = new Set(['water', 'fire', 'ice', 'dark']), SPIKES = new Set(['root', 'spike', 'crystal', 'icicle', 'bone', 'lava']);
 const GLOWS = {fire:0xc83c00, lava:0xc83000, crystal:0x1a6a90, ice:0x2a6a88, icicle:0x1e5a78, dark:0x4a14a8};
@@ -24,7 +24,7 @@ function boltGeometry() {
 }
 
 export class BossEffects {
-  // tools：{ring, dust, sfx, shake}（hunt3d.html のもの）
+  // tools：{ring, dust, sfx, shake}
   constructor(scene, tools) {
     Object.assign(this, tools);
     this.scene = scene; this.id = null; this.items = []; this.areas = []; this.marks = new Set();
@@ -144,7 +144,7 @@ export class BossEffects {
       if (now < area.from) return;
       this.once(i, () => {
         const center = at(area.x, area.z);
-        this.sfx(SOUND[fx] || 'stomp');
+        if (!SILENT.has(fx)) this.sfx('stomp', {at:center});
         if (fx === 'slash') return;
         if (area.kind === 'circle') {
           this.ring(center, 'wave', area.radius);

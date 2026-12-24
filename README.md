@@ -21,10 +21,12 @@
 | `js/structures.js` | 罠・櫓・柵 |
 | `js/boons.js`・`js/rounds.js` | 強化 |
 | `js/mobs.js`・`js/boss.js` | 小型獣・暴角獣 |
+| `js/sound.js`・`js/listen.js` | 効果音（鳴らし方と、いつ鳴らすか） |
+| `snd/`・`tools/build-sounds.py` | 音のファイルと作り方（素材は全部 CC0、`snd/SOURCES.md`） |
 | `js/field-map.js` | 地図の形と獣の通り道 |
 | `js/battle.js`・`js/peer.js` | 共闘の通信 |
 | `lib/jsm/hunter/` | 狩人の体・防具・武器・動き |
 
-ファイルを変えたら、版番号 `?v=0.2.0` を全部そろえて上げる（違う番号で読むと別の部品になる）。
+ファイルを変えたら、版番号 `?v=0.3.0` を全部そろえて上げる（違う番号で読むと別の部品になる）。
 
 3Dモデルと狩人の動きは「禍獣討伐録」の写し。どちらかを直しても、もう一方は変わらない。描画は [three.js](https://threejs.org/)（MIT）、通信は [PeerJS](https://peerjs.com/)（MIT）。

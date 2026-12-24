@@ -1,8 +1,8 @@
 // 設置物：トゲ罠・弓櫓・柵。働きはホストだけが計算し、姿は全員の画面で同じ列（pack）から作る
-import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.2.0';
-import {FIELD} from './stage.js?v=0.2.0';
-import {addFx,dust} from './fx.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
+import {T,V,part,CYL,rnd,clamp} from './kit.js?v=0.3.0';
+import {FIELD} from './stage.js?v=0.3.0';
+import {addFx,dust} from './fx.js?v=0.3.0';
+import {sfx} from './sound.js?v=0.3.0';
 
 export const KINDS={
  trap:{name:'トゲ罠',cost:25,r:1.5,text:'踏んだ獣を傷つける（14回で壊れる）',uses:14,every:.8,damage:40},
@@ -47,9 +47,13 @@ export function createStructures({scene,beasts,power}){
  }
  function add(s){
   s.o=model(s.kind);s.o.position.set(s.x,0,s.z);s.o.rotation.y=s.yaw;scene.add(s.o);list.push(s);
-  s.pop=0;dust(V(s.x,0,s.z),6,.7);sfx('stomp');return s;
+  s.pop=0;dust(V(s.x,0,s.z),6,.7);sfx('build',{at:s});return s;
  }
- function remove(s,broken=true){scene.remove(s.o);list.splice(list.indexOf(s),1);if(broken){dust(V(s.x,.5,s.z),10,1,0x8a6038);sfx('hitBig')}}
+ function remove(s,seen=true){
+  scene.remove(s.o);list.splice(list.indexOf(s),1);if(!seen)return;
+  const whole=s.kind==='trap'?s.uses>1:s.hp>60; // まだ使える物がなくなった＝片付けた
+  dust(V(s.x,.5,s.z),10,1,0x8a6038);sfx(whole?'sell':'break',{at:s});
+ }
  const maxHp=kind=>Math.round((KINDS[kind].hp||0)*(kind==='fence'?1+power().fence:1));
  // 置けない時は、その理由
  function problem(kind,x,z,yaw,wood){
@@ -83,8 +87,8 @@ export function createStructures({scene,beasts,power}){
  }
  // 全員：矢・罠の動き
  function show(s){
-  if(s.kind==='trap'){s.pop=.35;sfx('scrape');return}
-  const from=V(s.x,3.95,s.z),to=V(s.tx,.6,s.tz),mesh=new T.Mesh(arrowGeometry,arrowMaterial());
+  if(s.kind==='trap'){s.pop=.35;sfx('trap',{at:s});return}
+  sfx('tower',{at:s});const from=V(s.x,3.95,s.z),to=V(s.tx,.6,s.tz),mesh=new T.Mesh(arrowGeometry,arrowMaterial());
   s.o.userData.bow.rotation.y=Math.atan2(to.x-from.x,to.z-from.z)-s.yaw;mesh.position.copy(from);mesh.lookAt(to);
   addFx(mesh,.2,f=>{mesh.position.lerpVectors(from,to,Math.min(1,f.t/f.life))});
  }

@@ -1,8 +1,8 @@
 // ===== 小型獣：道をたどって炉へ向かい、近くの狩人や設置物を襲う =====
 // ホストだけが考えて動かし、仲間の画面は送られた様子をなぞる。獣は自然の生き物なので、飾りや防具は付けない。
-import {createSlimes} from './slime.js?v=0.2.0';
-import {createBeasts} from './mob-beasts.js?v=0.2.0';
-import {hold} from './arena.js?v=0.2.0';
+import {createSlimes} from './slime.js?v=0.3.0';
+import {createBeasts} from './mob-beasts.js?v=0.3.0';
+import {hold} from './arena.js?v=0.3.0';
 
 export const MOB_DEFS = {
   slime:     {hp:230, atk:21, def:0, look:'slime', ai:'hop',   spd:3.0, r:.55, h:.9,  slam:1.9, wind:.8, wood:4},

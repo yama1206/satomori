@@ -1,9 +1,9 @@
 // 演出：粒・輪・剣の軌跡・ダメージの数字
-import {T,V,rnd,gtex} from './kit.js?v=0.2.0';
-import {H,view,scene,$} from './state.js?v=0.2.0';
-import {HC} from './clips.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
-import {onScreen} from './stage.js?v=0.2.0';
+import {T,V,rnd,gtex} from './kit.js?v=0.3.0';
+import {H,view,scene,$} from './state.js?v=0.3.0';
+import {HC} from './clips.js?v=0.3.0';
+import {sfx} from './sound.js?v=0.3.0';
+import {onScreen} from './stage.js?v=0.3.0';
 export const shake=a=>{view.shake=Math.max(view.shake,a)};
 // ---------- 演出（粒・輪・剣の軌跡） ----------
 const FX=[];const fxGeoS=new T.SphereGeometry(1,8,6),ringG=new T.RingGeometry(0.85,1,48).rotateX(-Math.PI/2),roarG=new T.SphereGeometry(1,24,16);
@@ -26,7 +26,7 @@ export function updTrail(){const c=HC[H.act],on=c&&c.hit&&H.inHand&&H.t>=c.hit[0
  const pa=trailMesh.geometry.attributes.position,ca=trailMesh.geometry.attributes.color,N=H.trailN,lv=Math.min(3,HC[H.act]?.hold!==undefined?H.charge:0),col=[[1,1,1],[1,0.95,0.6],[1,0.75,0.35],[1,0.45,0.3]][lv];
  for(let i=0;i<N;i++){const e=H.trail[Math.min(i,H.trail.length-1)];for(let k=0;k<2;k++){const p=e?e[k]:V(0,-99,0);pa.setXYZ(i*2+k,p.x,p.y,p.z);const a=e&&i<H.trail.length?(1-i/N)*(k?0.75:0.15):0;ca.setXYZW(i*2+k,col[0],col[1],col[2],a)}}
  pa.needsUpdate=true;ca.needsUpdate=true}
-export function flashCharge(lv){const el=$('chg');el.style.borderColor=['#fff','#fff6a0','#ffb040','#ff5030'][lv];el.style.boxShadow='0 0 18px '+el.style.borderColor;el.animate([{opacity:1,transform:'scale(1.6)'},{opacity:0.0,transform:'scale(0.8)'}],{duration:380});sfx('charge'+lv);
+export function flashCharge(lv){const el=$('chg');el.style.borderColor=['#fff','#fff6a0','#ffb040','#ff5030'][lv];el.style.boxShadow='0 0 18px '+el.style.borderColor;el.animate([{opacity:1,transform:'scale(1.6)'},{opacity:0.0,transform:'scale(0.8)'}],{duration:380});if(lv)sfx('charge'+lv);
  H.bladeMat.emissive.set([0x000000,0x403010,0x603010,0x802010][lv])}
 const dmgEls=[];export function dmgNum(p,n,weak,cls){const el=document.createElement('div');el.className='dmg'+(weak?' w':'')+(cls?' '+cls:'');el.textContent=n;$('hud').appendChild(el);dmgEls.push({el,p:p.clone(),t:0})}
 export function updDmg(dt){if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=$('sub').style.opacity=0;const v=V();for(let i=dmgEls.length-1;i>=0;i--){const d=dmgEls[i];d.t+=dt;d.p.y+=dt*0.8;onScreen(v.copy(d.p));d.el.style.left=(v.x*0.5+0.5)*innerWidth+'px';d.el.style.top=(-v.y*0.5+0.5)*innerHeight+'px';d.el.style.opacity=v.z<1?Math.min(1,2-d.t*2):0;if(d.t>1){d.el.remove();dmgEls.splice(i,1)}}}

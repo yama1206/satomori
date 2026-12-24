@@ -1,12 +1,12 @@
 // 描く道具・景色・カメラ
-import {T,V,rnd,wrapA} from './kit.js?v=0.2.0';
-import {H,M,view,scene,cam,$} from './state.js?v=0.2.0';
-import {aimPoint,updAim} from './combat.js?v=0.2.0';
-import {arena} from './arena.js?v=0.2.0';
-import {FrameQuality} from './multiplayer-perf.js?v=0.2.0';
-import {buildStage} from './field-meadow.js?v=0.2.0';
-import {buildHearth} from './hearth.js?v=0.2.0';
-import {light} from './device.js?v=0.2.0';
+import {T,V,rnd,wrapA} from './kit.js?v=0.3.0';
+import {H,M,view,scene,cam,$} from './state.js?v=0.3.0';
+import {aimPoint,updAim} from './combat.js?v=0.3.0';
+import {arena} from './arena.js?v=0.3.0';
+import {FrameQuality} from './multiplayer-perf.js?v=0.3.0';
+import {buildStage} from './field-meadow.js?v=0.3.0';
+import {buildHearth} from './hearth.js?v=0.3.0';
+import {light} from './device.js?v=0.3.0';
 
 export const renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
 const lite=light(),quality=new FrameQuality(Math.min(1.5,devicePixelRatio||1),lite?.6:.7);

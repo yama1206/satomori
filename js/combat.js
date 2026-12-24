@@ -1,11 +1,11 @@
 // 狩人の攻撃の当たり：剣・矢・弓の狙い
-import {T,V,rnd,clamp} from './kit.js?v=0.2.0';
-import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.2.0';
-import {HC} from './clips.js?v=0.2.0';
-import {mDamage} from './boss.js?v=0.2.0';
-import {MOBS} from './defense.js?v=0.2.0';
-import {sfx} from './sound.js?v=0.2.0';
-import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.2.0';
+import {T,V,rnd,clamp} from './kit.js?v=0.3.0';
+import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.3.0';
+import {HC} from './clips.js?v=0.3.0';
+import {mDamage} from './boss.js?v=0.3.0';
+import {MOBS} from './defense.js?v=0.3.0';
+import {sfx} from './sound.js?v=0.3.0';
+import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.3.0';
 
 // 暴角獣の当たり判定（体の球）
 function MHBf(){return [['head',null,V(0,0,M.headZ),M.bodyR*0.75],['neck',null,V(0,0,0.4),M.bodyR*0.7],['body',null,V(0,0.2,M.FZ-M.midZ),M.bodyR],['body',null,V(0,0,0),M.bodyR*1.05],['body',null,V(0,0,M.HZ-M.midZ),M.bodyR],['leg','fLL',V(0,-0.3,0),0.5],['leg','fLR',V(0,-0.3,0),0.5],['leg','bLL',V(0,-0.3,0),0.5],['leg','bLR',V(0,-0.3,0),0.5]]}
@@ -29,16 +29,16 @@ function dealWeaponHit(part,point,base,level,stop){
  if(H.buffs.leech&&!H.dead)H.hp=Math.min(H.maxHp,H.hp+H.buffs.leech);
  if(H.buffs.storm&&level>=2)storm(point,damage*.35*H.buffs.storm,part);
  view.hitStop=Math.max(view.hitStop,(stop[0]+stop[1]*level)*(mob?.5:1));
- shake((mob?.04:.08)+(mob?.03:.06)*level);sparks(point,(mob?5:8)+level*3,weak||critical);dmgNum(point,shown,weak||critical);sfx(level>=2?'hitBig':'hit');
+ shake((mob?.04:.08)+(mob?.03:.06)*level);sparks(point,(mob?5:8)+level*3,weak||critical);dmgNum(point,shown,weak||critical);sfx(level>=2?'hitBig':ranged?'arrowHit':'hit',{at:point});
 }
 // 強化「雷鳴の一撃」：近くの小型獣へ雷が飛ぶ
 function storm(from,damage,struck){
  const near=MOBS.list.filter(m=>!m.dead&&'mob:'+m.uid!==struck).map(m=>({m,d:Math.hypot(m.x-from.x,m.z-from.z)})).filter(o=>o.d<7).sort((a,b)=>a.d-b.d).slice(0,3);
- for(const {m} of near){const at=V(m.x,.6,m.z),hit=MOBS.strike(m,damage,H);bolt(from,at);if(hit)dmgNum(at,hit.dmg,true)}
+ for(const {m} of near){const at=V(m.x,.6,m.z),hit=MOBS.strike(m,damage,H);bolt(from,at);sfx('thunder',{at});if(hit)dmgNum(at,hit.dmg,true)}
 }
 function shootArrow(c){
  const level=H.charge,scale=weaponType.charge.mult[Math.min(level,weaponType.charge.mult.length)-1]||1;
- H.hitDone=true;H.lastCharge=level;
+ H.hitDone=true;H.lastCharge=level;sfx('bowShoot',{gain:.8+.15*level,rate:1-.05*level});
  const {origin,direction}=bowLine(),mesh=new T.Mesh(H.arrow||arrowGeometry,H.bladeMat);
  mesh.position.copy(origin);mesh.rotation.set(-Math.asin(direction.y),Math.atan2(direction.x,direction.z),0,'YXZ');scene.add(mesh);
  shots.push({mesh,direction,left:c.pierce?30:ARROW_RANGE,damage:c.dmg[0]*scale,level,stop:c.stop,pierce:c.pierce,struck:new Set()});

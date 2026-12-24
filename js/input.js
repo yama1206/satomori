@@ -1,9 +1,9 @@
 // 操作：コントローラー（標準）と、キーボード＋マウス
-import {I,view,MOVESET,$} from './state.js?v=0.2.0';
-import {activePad,padDown,padStick} from './pad-nav.js?v=0.2.0';
-import {audio} from './sound.js?v=0.2.0';
-import {touch} from './device.js?v=0.2.0';
-import {lookUp} from './combat.js?v=0.2.0';
+import {I,view,MOVESET,$} from './state.js?v=0.3.0';
+import {activePad,padDown,padStick} from './pad-nav.js?v=0.3.0';
+import {audio,silent} from './sound.js?v=0.3.0';
+import {touch} from './device.js?v=0.3.0';
+import {lookUp} from './combat.js?v=0.3.0';
 
 const PAD={roll:0,cir:1,sheathe:2,tri:3,build:4,dash:5,aim:6,r2:7,menu:9,run:10,lock:11,up:12,down:13,left:14,right:15};
 const KEYS={roll:['Space'],cir:['Mouse2'],sheathe:['KeyR'],tri:['Mouse0'],build:['KeyB'],dash:['ShiftLeft','ShiftRight'],aim:['KeyV'],r2:['KeyC'],menu:['Escape'],run:[],lock:['KeyT'],
@@ -20,7 +20,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 // 指でさわった時は、音を出す許しをもらうだけ（攻撃やマウスの向きには使わない）
 let finger=-1e9;for(const type of ['touchend','click'])addEventListener(type,audio);
 addEventListener('touchend',()=>{finger=performance.now()},{passive:true});
-canvas.addEventListener('mousedown',e=>{if(performance.now()-finger<1000)return;audio();device='key';if(!locked()){canvas.requestPointerLock?.()?.catch?.(()=>{});return}e.preventDefault();hits.add('Mouse'+e.button);held.add('Mouse'+e.button)});
+canvas.addEventListener('mousedown',e=>{if(performance.now()-finger<1000)return;if(silent()&&device==='pad'){audio();return}audio();device='key';if(!locked()){canvas.requestPointerLock?.()?.catch?.(()=>{});return}e.preventDefault();hits.add('Mouse'+e.button);held.add('Mouse'+e.button)});
 addEventListener('mouseup',e=>held.delete('Mouse'+e.button));
 addEventListener('mousemove',e=>{if(!locked())return;view.camYaw-=e.movementX*.0032;lookUp(e.movementY*.0024)});
 
