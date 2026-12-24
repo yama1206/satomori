@@ -1,5 +1,5 @@
 // 強化：波を越えるたびに、3つの中から1つを選ぶ
-import {H,ranged,weaponType} from './state.js?v=0.6.0';
+import {H,ranged,weaponType} from './state.js?v=0.8.0';
 
 // team のものは、全員に効く（ホストが数える）
 export const BOONS={

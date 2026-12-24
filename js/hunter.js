@@ -1,12 +1,12 @@
 // 狩人：操作に合わせた動き・技のつなぎ・被弾
-import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.6.0';
-import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.6.0';
-import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.6.0';
-import {sfx} from './sound.js?v=0.6.0';
-import {sparks,flashCharge} from './fx.js?v=0.6.0';
-import {shake} from './fx.js?v=0.6.0';
-import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.6.0';
-import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.6.0';
+import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.8.0';
+import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.0';
+import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.8.0';
+import {sfx} from './sound.js?v=0.8.0';
+import {sparks,flashCharge} from './fx.js?v=0.8.0';
+import {shake} from './fx.js?v=0.8.0';
+import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.0';
+import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.0';
 
 const FULL_HP=150;
 export const RESPAWN=8; // 力尽きてから、里で起き上がるまでの秒数

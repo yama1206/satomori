@@ -1,17 +1,17 @@
 // 守りの決まり：波・里の門・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.6.0';
-import {M,online,scene} from './state.js?v=0.6.0';
-import {level,stage} from './stages.js?v=0.6.0';
-import {FIELD,GATE} from './stage.js?v=0.6.0';
-import {GATE_HALF,nextOnLane} from './field-map.js?v=0.6.0';
-import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.6.0';
-import {createStructures,KINDS} from './structures.js?v=0.6.0';
-import {TEAM} from './boons.js?v=0.6.0';
-import {authority,transport} from './battle.js?v=0.6.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.6.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.6.0';
-import {hDamage} from './hunter.js?v=0.6.0';
-import {addFx,dust,shake} from './fx.js?v=0.6.0';
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.8.0';
+import {M,online,scene} from './state.js?v=0.8.0';
+import {level,stage} from './stages.js?v=0.8.0';
+import {FIELD,GATE} from './stage.js?v=0.8.0';
+import {GATE_HALF,nextOnLane} from './field-map.js?v=0.8.0';
+import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.8.0';
+import {createStructures,KINDS} from './structures.js?v=0.8.0';
+import {TEAM} from './boons.js?v=0.8.0';
+import {authority,transport} from './battle.js?v=0.8.0';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.8.0';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.8.0';
+import {hDamage} from './hunter.js?v=0.8.0';
+import {addFx,dust,shake} from './fx.js?v=0.8.0';
 
 const CORE=1000,FIRST=60,REST=45,ALIVE=22,MATE_ALIVE=3,MATE_WOOD=30; // 一度に出る獣の数と、仲間1人ごとに増える数・持ってくる木材
 const fresh=round=>({phase:'prep',wave:1,timer:FIRST,core:CORE,wood:level.wood,ready:[],team:{tower:0,trap:0,fence:0,wood:0},left:0,lured:{},round});
