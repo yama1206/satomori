@@ -1,33 +1,33 @@
 // 起動と、1コマごとの流れ
-import {V,applyPose,clamp,ik2} from './kit.js?v=0.4.0';
-import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.4.0';
-import {lookOf} from './loadout.js?v=0.4.0';
-import {HC} from './clips.js?v=0.4.0';
-import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.4.0';
-import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.4.0';
-import {loadBody} from './body.js?v=0.4.0';
-import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.4.0';
-import {loadBoss,mUpdate} from './boss.js?v=0.4.0';
-import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.4.0';
-import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.4.0';
-import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.4.0';
-import {KINDS,createGhost} from './structures.js?v=0.4.0';
-import {choose,followRun,newRound,run} from './rounds.js?v=0.4.0';
-import {listen} from './listen.js?v=0.4.0';
-import {calm,device,readInput} from './input.js?v=0.4.0';
-import {createMap,drawHud} from './hud.js?v=0.4.0';
-import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.4.0';
-import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.4.0';
-import {touch} from './device.js?v=0.4.0';
-import {hold} from './arena.js?v=0.4.0';
-import {activePad,createPadNav} from './pad-nav.js?v=0.4.0';
-import {createPeerRoom} from './peer.js?v=0.4.0';
-import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.4.0';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.4.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.4.0';
-import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.4.0';
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.5.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.5.0';
+import {lookOf} from './loadout.js?v=0.5.0';
+import {HC} from './clips.js?v=0.5.0';
+import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.5.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.5.0';
+import {loadBody} from './body.js?v=0.5.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.5.0';
+import {loadBoss,mUpdate} from './boss.js?v=0.5.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.5.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.5.0';
+import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.5.0';
+import {KINDS,createGhost} from './structures.js?v=0.5.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.5.0';
+import {listen} from './listen.js?v=0.5.0';
+import {calm,device,readInput} from './input.js?v=0.5.0';
+import {createMap,drawHud} from './hud.js?v=0.5.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.5.0';
+import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.5.0';
+import {touch} from './device.js?v=0.5.0';
+import {hold} from './arena.js?v=0.5.0';
+import {activePad,createPadNav} from './pad-nav.js?v=0.5.0';
+import {createPeerRoom} from './peer.js?v=0.5.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.5.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.5.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.5.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.5.0';
 
-const WARM=8,HEAL=10; // 炉の暖かさが届く距離と、1秒に戻る体力
+const WARM=9,HEAL=10; // 門の篝火の暖かさが届く距離と、1秒に戻る体力
 const kinds=Object.keys(KINDS);
 let paused=false,ended=false,build=null,ghost,lastKind=0;
 
@@ -47,7 +47,7 @@ function pause(on){
 function again(){paused=ended=false;closePanel();resetDefense();newRound();beginHunter();build=null}
 function finish(won){
  ended=true;build=null;
- panel(won?'里を守りぬいた！':'猟火の炉が消えた…',won?`${boss.name}を討ち、${stage.waves.length}つの波を越えました。`:`第${def.wave}波で力尽きました。設置物の場所や強化を変えて、もう一度。`,
+ panel(won?'里を守りぬいた！':'里の門が破られた…',won?`${boss.name}を討ち、${stage.waves.length}つの波を越えました。`:`第${def.wave}波で力尽きました。設置物の場所や強化を変えて、もう一度。`,
   [...(authority?[['もう一度',again]]:[]),['タイトルへ',title]]);
  if(!authority)$('panel-text').textContent+='　部屋の主が「もう一度」を選ぶと、また始まります。';
 }
@@ -101,8 +101,8 @@ export function step(dt){
  if(H.inHand)recordTip();
  hUpdate(slow,I);
  if(H.dead>RESPAWN&&def.phase!=='lost'){hunterRise(startPlace());placeCamera()}
- // 炉のそばでは、少しずつ傷がいえる
- if(!H.dead&&H.hp<H.maxHp&&Math.hypot(H.x-FIELD.fire.x,H.z-FIELD.fire.z)<WARM)H.hp=Math.min(H.maxHp,H.hp+HEAL*slow);
+ // 門の篝火のそばでは、少しずつ傷がいえる
+ if(!H.dead&&H.hp<H.maxHp&&Math.hypot(H.x-FIELD.gate.x,H.z-FIELD.gate.z)<WARM)H.hp=Math.min(H.maxHp,H.hp+HEAL*slow);
  if(authority){updateMyState();authority.step(slow);if(M.o.visible)mUpdate(slow)}
  MOBS.update(slow,H);
  for(const m of MOBS.list){const dx=m.x-cam.position.x,dz=m.z-cam.position.z,d=Math.hypot(dx,dz);m.o.visible=d<12||d<90&&dx*Math.sin(view.camYaw)+dz*Math.cos(view.camYaw)>0}
@@ -139,7 +139,7 @@ function poseHunter(dt){
 }
 function announce(from){
  if(def.phase==='wave'){
-  if(stage.waves[def.wave-1].boss){showMsg(boss.name+' 襲来','猟火の炉を守れ');sfx('bossWave')}
+  if(stage.waves[def.wave-1].boss){showMsg(boss.name+' 襲来','里の門を守れ');sfx('bossWave')}
   else{showMsg('第'+def.wave+'波',waveLanes().length>2?'獣が3つの道から来る':'獣が森から来る');sfx('wave')}
  }else if(def.phase==='prep'&&from==='wave'){sfx('clear');showMsg('波を越えた','強化を1つ選べます')}
  else if(def.phase==='won'){sfx('win');finish(true)}

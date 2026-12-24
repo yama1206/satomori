@@ -90,7 +90,7 @@ export class BossAuthority {
 
   target(x,z,locked=true) {
     if(locked&&this.attack)return this.attack.target;
-    if(this.pick)return this.pick(x,z); // ねらう相手を決める決まりがある時（炉へ向かう獣）
+    if(this.pick)return this.pick(x,z); // ねらう相手を決める決まりがある時（里の門へ向かう獣）
     const live=[...this.players.values()].filter(player=>!player.dead);
     return live.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)||a.id.localeCompare(b.id))[0];
   }

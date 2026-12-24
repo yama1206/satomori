@@ -90,7 +90,7 @@ def main():
     several('hoof', [mix((R(a, .7), 1, 0), (thump(95, 42, .2), 1, 0)) for a in ('sfx100v2_wood_hit_01.ogg', 'wood_hit_09.ogg')], loud=.2)
     several('scrape', [mix((R(a, .8), 1, 0), (whoosh(.4, 300, 2600, .4), .5, 0)) for a in ('stones_02.ogg', 'stones_03.ogg')], loud=.15)
     several('stomp', [mix((R('stomp_01.ogg', .7), 1, 0), (R('explosion.ogg', .4), .7, 0), (R(s, .8), .4, .06), (thump(90, 30, .7), 1.2, 0)) for s in ('stones_01.ogg', 'sfx100v2_stones_02.ogg')], loud=.3)
-    # ---------- 設置物と炉 ----------
+    # ---------- 設置物と里の門 ----------
     save('build', mix(*[(R(a), 1, t) for a, t in (('wood_hammer_01.ogg', 0), ('hammer_04.ogg', .17), ('wood_hammer_02.ogg', .34))], (thump(120, 60, .2), .7, .34)), loud=.18)
     save('sell', mix((R('wood_falling_05.ogg'), 1, 0), (R('wood_falling_02.ogg'), .7, .2)), loud=.14)
     save('break', mix((R('wood_breaking_01.ogg', .75), 1, 0), (R('wood_breaking_02.ogg', .85), .8, .08), (R('wood_falling_01.ogg', .8), .8, .2), (thump(110, 45, .3), .8, 0)))
@@ -98,7 +98,7 @@ def main():
     save('trap', mix((R('metal_spring_01.ogg', .9), .7, 0), (R('sword_clash.8.ogg', .9), .5, 0), (R('wood_close_01.ogg'), .8, 0)), loud=.16)
     save('tower', mix((R('Bow.wav', 1.25), 1, 0), (whoosh(.16, 1200, 6000, .2), .3, .07)), loud=.12)
     save('deny', mix((R('wooden_01.ogg', .75), 1, 0), (R('wooden_01.ogg', .67), 1, .12)), loud=.13)
-    several('core', [mix((R('gong_02.ogg', .6), .8, 0), (R(s, .7), .8, 0), (R('spell_fire_06.ogg', .7), .5, .03), (thump(100, 38, .4), 1, 0)) for s in ('slam_06.ogg', 'slam_04.ogg')], loud=.24)
+    several('core', [mix((R(s, .7), 1, 0), (R(w, .6), .9, 0), (R('wood_breaking_02.ogg', .9), .35, .05), (thump(100, 38, .4), 1, 0)) for s, w in (('slam_06.ogg', 'wood_slam_02.ogg'), ('slam_04.ogg', 'wood_hit_04.ogg'))], loud=.24)
     save('alarm', mix(*[(R('metalPot1.ogg', 1.3, 0, .35), 1, t) for t in (0, .22, .44)]), loud=.17) # 半鐘
     # ---------- 合図（太鼓・拍子木・鐘） ----------
     clap = lambda r: mix((R('wood_hit_07.ogg', r), 1, 0), (ring([1500*r, 2650*r], .18), .5, 0))

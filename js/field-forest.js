@@ -1,10 +1,10 @@
 // ===== 守りの場の景色（古森の小川） =====
 // 形（エリア・道・小川・橋・岩と木の場所）は field-map.js、部品は field-kit.js。絵と巨木は stage-forest.js にある。
 import {buildSky, bushShape, farTree, floating, foliageMaterial, growGrass, lightUp, loadTextures, merge, mix, natureMaterial, patchShaders,
-  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.4.0';
-import {DIR, FERN, GIANT, LOOK, PICTURES, giantTree, logShape, mushroomShape, sunbeams} from './stage-forest.js?v=0.4.0';
-import {block, bonesGeometry, buildGround, campFire, fieldStage, finder, pillarGeometry, tentGeometry} from './field-kit.js?v=0.4.0';
-import {TILE, createField} from './field-map.js?v=0.4.0';
+  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.5.0';
+import {DIR, FERN, GIANT, LOOK, PICTURES, giantTree, logShape, mushroomShape, sunbeams} from './stage-forest.js?v=0.5.0';
+import {block, bonesGeometry, buildGround, fieldStage, finder, pillarGeometry} from './field-kit.js?v=0.5.0';
+import {TILE, createField} from './field-map.js?v=0.5.0';
 
 const WATER = -1.15, BED = 2.1; // 小川の水面の高さと、川底の深さ
 
@@ -107,8 +107,7 @@ function plants(T, scene, tex, time, field, {height, dirt, bed, edge}, lite) {
   for (const o of find(34, 14, (x, z, d) => d < -3 && d > -6 && dryLand(x, z, 6) && steepness(height, x, z) < .35)) logs.push({...o, y:o.y-.15, s:[1, 1, 1]});
   shadows.push(...add(small, logShape(T), wood, logs));
   for (const b of field.bridges) shadows.push(...add(small, bridgeGeometry(T, b, random), plain, [one(b, b.turn)]));
-  shadows.push(...add(small, tentGeometry(T), plain, field.tents.map(t => one(t, t.turn))), ...add(small, bonesGeometry(T), plain, field.bones.map((b, i) => one(b, i*2+.6, 1.15))));
-  const flame = campFire(T, scene, field, plain, add, small);
+  shadows.push(...add(small, bonesGeometry(T), plain, field.bones.map((b, i) => one(b, i*2+.6, 1.15))));
 
   // シダ：土手の足元は大きく並べ、通れない所が分かるように。広場の中は小さく
   const ferns = find(lite ? 620 : 950, 1.7, (x, z, d) => d < -.5 && d > -5.5 && dryLand(x, z, .6) && steepness(height, x, z) < 1.1);
@@ -130,7 +129,7 @@ function plants(T, scene, tex, time, field, {height, dirt, bed, edge}, lite) {
     for (let k = 0; k < (lite ? 30 : 55); k++) { const a = random()*6.28, r = Math.sqrt(random())*3.6, x = c.x+Math.cos(a)*r, z = c.z+Math.sin(a)*r, v = rnd(.85, 1.15), s = rnd(1.4, 1.9); if (field.land(x, z) > 0 && !onBridge(x, z) && dirt(x, z) < .6 && bed(x, z) < .4) grass.push({x, y:0, z, turn:a, s:[s, s*rnd(1, 1.3), s], tint:[.18*v, .31*v, .07*v]}); }
   }
   for (const mesh of shadows) mesh.castShadow = true;
-  return {tufts:growGrass(T, scene, time, lite, grass), near, far, small, flame};
+  return {tufts:growGrass(T, scene, time, lite, grass), near, far, small};
 }
 
 export function buildStage({T, scene, lite = false}) {

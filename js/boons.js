@@ -1,5 +1,5 @@
 // 強化：波を越えるたびに、3つの中から1つを選ぶ
-import {H,ranged} from './state.js?v=0.4.0';
+import {H,ranged} from './state.js?v=0.5.0';
 
 // team のものは、全員に効く（ホストが数える）
 export const BOONS={
@@ -14,7 +14,7 @@ export const BOONS={
  trap:{team:true,name:'鋭いトゲ',text:'トゲ罠の威力 +50%'},
  fence:{team:true,name:'鉄の留め具',text:'柵の耐久 +60%'},
  wood:{team:true,name:'木こりの勘',text:'手に入る木材 +30%'},
- mend:{team:true,name:'炉の薪',text:'猟火の炉を30%回復'},
+ mend:{team:true,name:'門の修理',text:'里の門を30%直す'},
 };
 export const TEAM={tower:.3,trap:.5,fence:.6,wood:.3};
 export function offer(){

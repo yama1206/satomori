@@ -1,12 +1,12 @@
 // 描く道具・景色・カメラ
-import {T,V,rnd,wrapA} from './kit.js?v=0.4.0';
-import {H,M,view,scene,cam,$} from './state.js?v=0.4.0';
-import {aimPoint,updAim} from './combat.js?v=0.4.0';
-import {arena} from './arena.js?v=0.4.0';
-import {FrameQuality} from './multiplayer-perf.js?v=0.4.0';
-import {stageId} from './stages.js?v=0.4.0';
-import {buildHearth} from './hearth.js?v=0.4.0';
-import {light} from './device.js?v=0.4.0';
+import {T,V,rnd,wrapA} from './kit.js?v=0.5.0';
+import {H,M,view,scene,cam,$} from './state.js?v=0.5.0';
+import {aimPoint,updAim} from './combat.js?v=0.5.0';
+import {arena} from './arena.js?v=0.5.0';
+import {FrameQuality} from './multiplayer-perf.js?v=0.5.0';
+import {stageId} from './stages.js?v=0.5.0';
+import {buildGate} from './gate.js?v=0.5.0';
+import {light} from './device.js?v=0.5.0';
 
 export const renderer=new T.WebGLRenderer({canvas:$('c'),antialias:true});
 const lite=light(),quality=new FrameQuality(Math.min(1.5,devicePixelRatio||1),lite?.6:.7);
@@ -14,10 +14,10 @@ renderer.setPixelRatio(quality.ratio);renderer.shadowMap.enabled=true;renderer.s
 function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe($('c'));resize(); // 向きを変えた時も、ここに来る
 
-export let STAGE=null,FIELD=null,HEARTH=null;
+export let STAGE=null,FIELD=null,GATE=null;
 export async function buildScene(){
- const {buildStage}=await import(`./field-${stageId}.js?v=0.4.0`);
- STAGE=buildStage({T,scene,lite});if(lite)scene.userData.sun.shadow.mapSize.set(1024,1024);arena.field=FIELD=STAGE.field;HEARTH=buildHearth(scene,FIELD);
+ const {buildStage}=await import(`./field-${stageId}.js?v=0.5.0`);
+ STAGE=buildStage({T,scene,lite});if(lite)scene.userData.sun.shadow.mapSize.set(1024,1024);arena.field=FIELD=STAGE.field;GATE=buildGate(scene,FIELD);
 }
 // 起伏は見た目だけ。画面に重ねる文字も同じだけ持ち上げる
 export const onScreen=v=>{v.y+=STAGE.wave(v.x,v.z);return v.project(cam)};
@@ -48,7 +48,7 @@ export function updCam(dt,lock){
  if(view.shake>.001){p.x+=rnd(-1,1)*view.shake*.4;p.y+=rnd(-1,1)*view.shake*.4;view.shake*=Math.exp(-dt*9)}
  const up=STAGE.wave(look.x,look.z);
  STAGE.camClip(p,look,dt);p.y=Math.max(p.y+up,STAGE.floor(p.x,p.z)+.5);cam.lookAt(look.x,look.y+.35+up,look.z);
- STAGE.update(dt,p);HEARTH.update(dt);
+ STAGE.update(dt,p);GATE.update(dt);
  const {sun,sunOff:off=[-25,45,-18],sky}=scene.userData,high=FIELD.lift(H.x,H.z);
  sun.position.set(H.x+off[0],off[1]+high,H.z+off[2]);sun.target.position.set(H.x,high,H.z);sky.position.copy(p);
 }

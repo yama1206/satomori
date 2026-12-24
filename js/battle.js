@@ -1,22 +1,22 @@
 // 部屋の中の戦い：大型獣の攻撃の判定と、位置・姿勢・守りの様子のやりとり
-import {T,setAct,clamp} from './kit.js?v=0.4.0';
-import {H,M,$,scene,online,loadout} from './state.js?v=0.4.0';
-import {lookOf} from './loadout.js?v=0.4.0';
-import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.4.0';
-import {BossTelegraph} from './boss-telegraph.js?v=0.4.0';
-import {BossEffects} from './boss-effects.js?v=0.4.0';
-import {VisualSnapshots} from './multiplayer-perf.js?v=0.4.0';
-import {PartyLooks,packPose} from './party-look.js?v=0.4.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.4.0';
-import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.4.0';
-import {hideBoss,mDamage} from './boss.js?v=0.4.0';
-import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.4.0';
-import {FIELD,placeCamera} from './stage.js?v=0.4.0';
-import {dust,ring,shake} from './fx.js?v=0.4.0';
-import {sfx} from './sound.js?v=0.4.0';
-import {syncMates} from './mates.js?v=0.4.0';
-import {hold} from './arena.js?v=0.4.0';
-import {newRound} from './rounds.js?v=0.4.0';
+import {T,setAct,clamp} from './kit.js?v=0.5.0';
+import {H,M,$,scene,online,loadout} from './state.js?v=0.5.0';
+import {lookOf} from './loadout.js?v=0.5.0';
+import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.5.0';
+import {BossTelegraph} from './boss-telegraph.js?v=0.5.0';
+import {BossEffects} from './boss-effects.js?v=0.5.0';
+import {VisualSnapshots} from './multiplayer-perf.js?v=0.5.0';
+import {PartyLooks,packPose} from './party-look.js?v=0.5.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.5.0';
+import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.5.0';
+import {hideBoss,mDamage} from './boss.js?v=0.5.0';
+import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.5.0';
+import {FIELD,placeCamera} from './stage.js?v=0.5.0';
+import {dust,ring,shake} from './fx.js?v=0.5.0';
+import {sfx} from './sound.js?v=0.5.0';
+import {syncMates} from './mates.js?v=0.5.0';
+import {hold} from './arena.js?v=0.5.0';
+import {newRound} from './rounds.js?v=0.5.0';
 
 export let authority,localBattle,transport,snapshot=null,drawn=null;
 let looks=null,telegraph,effects,sendClock=0,sendPhase='',controlSequence=0,round=null;
@@ -91,5 +91,5 @@ export function syncBattle(dt){
  if(online)syncMates(drawn?.players||snapshot.players,transport.id,looks.looks,dt,snapshot.boss.round,Boolean(drawn));
  telegraph.update(snapshot,{id:transport.id,...myState()});effects.update(snapshot);
  const {attack,phase}=snapshot,warning=$('attack-warning');warning.hidden=phase!=='telegraph'||!attack;
- if(!warning.hidden){const aim=attack.targetPlayerId==='core'?'炉':attack.targetPlayerId===transport.id?'あなた':attack.targetPlayerId.toUpperCase(),text=attack.label+'　→ '+aim;if(warning.textContent!==text)warning.textContent=text}
+ if(!warning.hidden){const aim=attack.targetPlayerId==='core'?'里の門':attack.targetPlayerId===transport.id?'あなた':attack.targetPlayerId.toUpperCase(),text=attack.label+'　→ '+aim;if(warning.textContent!==text)warning.textContent=text}
 }

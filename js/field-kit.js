@@ -1,6 +1,6 @@
 // ===== 広いマップの景色の共通部品：地形の網、場所さがし、野営の道具、描く物のしぼりこみ =====
 // 形は field-map.js、ステージごとの見た目は field-meadow.js・field-forest.js・field-swamp.js・field-shore.js。
-import {SIGHT, clamp, merge, mix, stageOf, step} from './stage-kit.js?v=0.4.0';
+import {SIGHT, clamp, merge, mix, stageOf, step} from './stage-kit.js?v=0.5.0';
 
 export const BLOCK = 44; // 画面の外と遠い所を描かないための、ひとまとまりの大きさ
 export const block = o => Math.floor(o.x/BLOCK)+':'+Math.floor(o.z/BLOCK);
@@ -52,16 +52,6 @@ export function finder(field, random, height, edge = field.land) {
   };
 }
 
-export function tentGeometry(T) { // 皮を張ったテント：柱2本と、開いた入口
-  const parts = [], hide = (x, y, z) => { const v = .8+.2*Math.sin(y*5+x*2)+.12*Math.sin(z*7); return [.52*v, .36*v, .21*v]; }, wood = () => [.3, .2, .11], g = new T.BufferGeometry();
-  const top = 2.5, w = 1.75, l = 2.1, p = [];
-  for (const s of [-1, 1]) for (const [a, b, c] of [[[0,top,-l],[s*w,0,-l],[0,top-.12,0]], [[s*w,0,-l],[s*w,0,0],[0,top-.12,0]], [[0,top-.12,0],[s*w,0,0],[0,top,l]], [[s*w,0,0],[s*w,0,l],[0,top,l]]]) p.push(...a, ...b, ...c);
-  for (const s of [-1, 1]) p.push(0,top,-l, s*w,0,-l, 0,0,-l, 0,top,l, s*w,0,l, s*.75,0,l); // 奥はふさぎ、手前は入口を開ける
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); parts.push([g, hide]);
-  for (const z of [-l-.06, l+.06]) for (const s of [-1, 1]) parts.push([new T.CylinderGeometry(.05, .06, 3.15, 5).rotateZ(s*.61).translate(s*.82, 1.36, z), wood]);
-  parts.push([new T.CylinderGeometry(.05, .05, l*2+.5, 5).rotateX(Math.PI/2).translate(0, top+.03, 0), wood]);
-  return merge(T, parts);
-}
 // 遺跡の柱：四角い台に、継ぎ目のある丸い柱。上は折れている
 export function pillarGeometry(T, random) {
   const parts = [], stone = () => { const v = 1.15+random()*.3; return () => [v, v, v*.95]; };
@@ -82,22 +72,12 @@ export function bonesGeometry(T) { // 大きなけもののあばら骨と頭
   return merge(T, parts);
 }
 
-// たき火：石の輪とまき、ゆれる炎
-export function campFire(T, scene, field, plain, add, small) {
-  const logs = []; for (let i = 0; i < 4; i++) logs.push([new T.CylinderGeometry(.07, .09, 1, 5).rotateZ(1.15).translate(.3, .2, 0).rotateY(i*1.57+.4), () => [.16, .1, .06]]);
-  for (let i = 0; i < 9; i++) logs.push([new T.IcosahedronGeometry(.17, 0).translate(Math.cos(i*.7)*.72, .07, Math.sin(i*.7)*.72), () => [.42, .4, .36]]);
-  add(small, merge(T, logs), plain, [{x:field.fire.x, y:0, z:field.fire.z, turn:0, s:[1, 1, 1]}]);
-  const flames = []; for (let i = 0; i < 4; i++) flames.push([new T.ConeGeometry(.16-.02*i, .75-.1*i, 6).translate(Math.cos(i*1.8)*.1, .5-.04*i, Math.sin(i*1.8)*.1), (x, y) => { const k = step(.1, .8, y); return [1.6, mix(.95, .3, k), mix(.25, .04, k)]; }]);
-  const flame = new T.Mesh(merge(T, flames), new T.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:.88, fog:false})); flame.position.set(field.fire.x, 0, field.fire.z); scene.add(flame);
-  return flame;
-}
-
 // 広いマップの仕上げ：遠い所を描かない、木を入れかえる、カメラを壁に入れない
 export function fieldStage({T, field, height, time, ground, green, lite, after, quality}) {
   // 段の高さは描く時に足すので、画面の外かどうかを調べる球も同じだけ持ち上げる
   const inside = T.Frustum.prototype.intersectsSphere, ball = new T.Sphere();
   T.Frustum.prototype.intersectsSphere = function(sphere) { ball.copy(sphere); ball.center.y += field.lift(ball.center.x, ball.center.z); ball.radius += Math.min(3, ball.radius*.3); return inside.call(this, ball); };
-  const walls = field.solids.filter(o => o.r > 1 && ['rock', 'pillar', 'tent'].includes(o.kind));
+  const walls = field.solids.filter(o => o.r > 1 && ['rock', 'pillar'].includes(o.kind));
   const SWAP = lite ? 48 : 66, SMALL = lite ? 80 : 110, FAR = lite ? 180 : 230;
   const gap = (s, p) => Math.hypot(s.center.x-p.x, s.center.z-p.z)-s.radius;
   const stage = stageOf({height, time, tufts:green.tufts, quality, update(dt, p) {
@@ -106,15 +86,15 @@ export function fieldStage({T, field, height, time, ground, green, lite, after, 
     for (const m of green.near) m.visible = Math.hypot((Math.floor(m.boundingSphere.center.x/BLOCK)+.5)*BLOCK-p.x, (Math.floor(m.boundingSphere.center.z/BLOCK)+.5)*BLOCK-p.z) < SWAP;
     for (const m of green.far) { const c = m.boundingSphere.center, d = Math.hypot((Math.floor(c.x/BLOCK)+.5)*BLOCK-p.x, (Math.floor(c.z/BLOCK)+.5)*BLOCK-p.z); m.visible = d >= SWAP && d < FAR+30; }
     for (const m of green.small) m.visible = gap(m.boundingSphere, p) < SMALL;
-    const f = 1+.12*Math.sin(time.value*11)+.08*Math.sin(time.value*17.3); green.flame.scale.set(2-f, f, 2-f); green.flame.rotation.y = time.value; after?.(p);
+    after?.(p);
   }});
-  // カメラと見る所の間に崖や大岩が入る時は、カメラを前へ寄せる
+  // カメラと見る所の間に崖や大岩や里の門が入る時は、カメラを前へ寄せる
   let pull = 1;
   stage.camClip = (p, look, dt) => {
     let far = 1; const N = 14, eye = {x:look.x, y:look.y+.35, z:look.z};
     for (let i = 2; i <= N; i++) {
       const t = i/N, x = mix(eye.x, p.x, t), y = mix(eye.y, p.y, t), z = mix(eye.z, p.z, t);
-      if (height(x, z) > y-.35 || walls.some(o => Math.hypot(x-o.x, z-o.z) < o.r+.3 && y < (o.tall || o.r*1.9+.5))) { far = (i-1.3)/N; break; }
+      if (height(x, z) > y-.35 || x < field.gate.x+1 || walls.some(o => Math.hypot(x-o.x, z-o.z) < o.r+.3 && y < (o.tall || o.r*1.9+.5))) { far = (i-1.3)/N; break; }
     }
     pull = far < pull ? far : Math.min(far, pull+dt*1.6); pull = clamp(pull, .12, 1);
     p.x = mix(eye.x, p.x, pull); p.y = mix(eye.y, p.y, pull); p.z = mix(eye.z, p.z, pull); SIGHT.value = Math.hypot(p.x-look.x, p.y-look.y, p.z-look.z);

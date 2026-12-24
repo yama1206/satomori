@@ -1,10 +1,10 @@
 // ===== 守りの場の景色（草原） =====
 // 形は field-map.js が決める。ここは、その形に地形と草木をかぶせる。絵と木は stage-meadow.js にある。
 import {buildSky, bushShape, farTree, foliageMaterial, growGrass, lightUp, loadTextures, merge, mix, natureMaterial, patchShaders,
-  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.4.0';
-import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.4.0';
-import {block, bonesGeometry, buildGround, campFire, fieldStage, finder, tentGeometry} from './field-kit.js?v=0.4.0';
-import {createField} from './field-map.js?v=0.4.0';
+  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.5.0';
+import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.5.0';
+import {block, bonesGeometry, buildGround, fieldStage, finder} from './field-kit.js?v=0.5.0';
+import {createField} from './field-map.js?v=0.5.0';
 
 function shape(field) {
   const {land} = field;
@@ -80,8 +80,7 @@ function plants(T, scene, tex, time, field, {height, dirt, bed}, lite) {
 
   // テント・たき火・骨
   const plain = new T.MeshLambertMaterial({vertexColors:true, side:T.DoubleSide}), one = (o, turn, s = 1) => ({x:o.x, y:0, z:o.z, turn, s:[s, s, s]});
-  shadows.push(...add(small, tentGeometry(T), plain, field.tents.map(t => one(t, t.turn))), ...add(small, bonesGeometry(T), plain, field.bones.map((b, i) => one(b, i*2+.6, 1.15))));
-  const fire = campFire(T, scene, field, plain, add, small);
+  shadows.push(...add(small, bonesGeometry(T), plain, field.bones.map((b, i) => one(b, i*2+.6, 1.15))));
 
   // 草：風でゆれる。丈の長い草むらもある
   const grass = find(lite ? 5200 : 9000, 0, (x, z, d) => d > -4 && height(x, z) < 5 && bed(x, z) < .3 && random() > .93*dirt(x, z) && Math.sin(x*.31+z*.12)+Math.sin(z*.37-x*.15+2)+rnd(-1.4, 1.4) > -.4);
@@ -91,7 +90,7 @@ function plants(T, scene, tex, time, field, {height, dirt, bed}, lite) {
     for (let k = 0; k < (lite ? 30 : 55); k++) { const a = random()*6.28, r = Math.sqrt(random())*4, x = c.x+Math.cos(a)*r, z = c.z+Math.sin(a)*r, v = rnd(.85, 1.15), s = rnd(1.5, 2); if (field.land(x, z) > -1 && dirt(x, z) < .6 && bed(x, z) < .4) grass.push({x, y:height(x, z), z, turn:a, s:[s, s*rnd(1, 1.35), s], tint:[.27*v, .37*v, .07*v]}); }
   }
   for (const mesh of shadows) mesh.castShadow = true;
-  return {tufts:growGrass(T, scene, time, lite, grass), near, far, small, flame:fire};
+  return {tufts:growGrass(T, scene, time, lite, grass), near, far, small};
 }
 
 export function buildStage({T, scene, lite = false}) {

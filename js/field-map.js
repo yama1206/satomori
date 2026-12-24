@@ -1,13 +1,13 @@
 // ===== 守りの場の形 =====
 // 里の門から道が2本のび、東の森の口につながる。形は決まった種から作るので、いつも同じになる。
 // 座標は x が東、z が南。戦いの計算は高さ0の平らな地面のまま。
-import {clamp, seeded} from './stage-kit.js?v=0.4.0';
+import {clamp, seeded} from './stage-kit.js?v=0.5.0';
 
 export const TILE = 2.2; // もんだんの1マスを何mにするか
 const STEP = 2.5;        // 段1つ分の高さ（見た目だけ）
 
 // areas: x,y 中心 / rx,ry 広さ（マス） / up 高さの段。links: 道。rocks: [左上x,左上y,大きさ]。scatter: ばらまく岩と木
-// 0番の fire の所が、守る「猟火の炉」。lanes は、獣が森の口から炉までたどるエリアの順
+// gate の所が、守る「里の門」（東を向く）。lanes は、獣が森の口から里の前までたどるエリアの順
 const MAPS = {
   meadow:{W:66, H:46, seed:707, trail:1.4, path:[2.1, 2.3], bend:2,
   areas:[
@@ -22,7 +22,7 @@ const MAPS = {
   rocks:[[34,8,1],[27,37,1],[37.5,21,1]],
   scatter:[{n:3, kind:'tree', areas:[3]}, {n:2, kind:'rock', areas:[1,2]}],
   tall:[[3,8],[1,3],[2,3]], flowers:[[3,4],[0,3]],
-  fire:[8.5,23], tents:[[6,16.5,.9],[6,29.5,2.2]], bones:[[58,33]]},
+  gate:[5.6,23], bones:[[58,33]]},
   // 小川で東西に分かれ、2本の橋だけでつながる。3本目の道（南の獣道）は橋を通らず、里のすぐ南へ出る
   forest:{W:68, H:54, seed:811, trail:1.3, path:[2.2, 2.4], bend:1.4,
     areas:[
@@ -39,7 +39,7 @@ const MAPS = {
     rocks:[[31,8.5,1],[50,41,1]], pillars:[[24.5,8.8],[33.6,8.8]], treeSize:1.15,
     scatter:[{n:2, kind:'tree', areas:[3,4]}, {n:2, kind:'rock', areas:[1,2]}],
     tall:[[3,4],[4,4],[2,3]], flowers:[], caps:[[23,36],[53,9],[45,41],[17,51],[6,31]],
-    fire:[8.5,25], tents:[[6,18.5,.9],[6,31.5,2.2]], bones:[[64,28]]},
+    gate:[5.6,25], bones:[[64,28]]},
 };
 
 
@@ -67,7 +67,7 @@ function smooth(p, cuts = 6) {
   return [...out, p[p.length-1]];
 }
 
-export const CORE_R = 2.1; // 炉の太さ
+export const GATE_HALF = 2.8; // 門の幅の半分
 export function createField(id) {
   const map = MAPS[id];
   const random = seeded(map.seed), rnd = (a, b) => a+random()*(b-a);
@@ -134,11 +134,12 @@ export function createField(id) {
       solids.push({kind:s.kind, x, z, r}); n++;
     }
   }
-  const tents = map.tents.map(([tx, ty, turn]) => ({...at([tx, ty]), turn})), fire = at(map.fire);
-  for (const t of tents) solids.push({kind:'tent', ...t, r:1.9});
-  solids.push({kind:'fire', ...fire, r:CORE_R});
+  // 里の門と塀：この線より西へは入れない
+  const gate = at(map.gate), wall = gate.x+.7;
+  // p にいちばん近い、門の前の点
+  const gatePoint = p => ({x:wall, z:clamp(p.z, gate.z-GATE_HALF, gate.z+GATE_HALF)});
 
-  const room = (x, z) => { let d = land(x, z); for (const o of solids) { const far = Math.hypot(x-o.x, z-o.z)-o.r; if (far < d) d = far; } return d; };
+  const room = (x, z) => { let d = Math.min(land(x, z), x-wall); for (const o of solids) { const far = Math.hypot(x-o.x, z-o.z)-o.r; if (far < d) d = far; } return d; };
   // 体（太さ body）を、通れる所まで押し戻す
   function push(o, body) {
     for (let n = 0; n < 4; n++) {
@@ -211,7 +212,7 @@ export function createField(id) {
     for (const a of areas) { const d = Math.max(0, Math.hypot((x-a.x)/a.rx, (z-a.z)/a.rz)-1), q = d*d+.03, w = 1/(q*q); sum += w; high += w*a.up; }
     return high/sum*STEP+small(x, z);
   }
-  // 獣の通り道：森の口から炉の前まで、道のりの点を並べる
+  // 獣の通り道：森の口から里の前まで、道のりの点を並べる
   const lanes = map.lanes.map(ids => {
     const points = [{x:areas[ids[0]].x, z:areas[ids[0]].z}];
     for (let n = 1; n < ids.length; n++) {
@@ -228,7 +229,7 @@ float stageWave(vec2 p){
   return h/s+.3*(.45*sin(.13*p.x+.07*p.y+.6)+.35*sin(-.08*p.x+.15*p.y+2.1)+.2*sin(.21*p.x-.11*p.y+4.));
 }`;
 
-  return {map, areas, start, lanes, roads, solids, fire, tents, bones:map.bones.map(at), size:{x:map.W*TILE, z:map.H*TILE, margin:MARGIN},
+  return {map, areas, start, lanes, roads, solids, gate, gatePoint, bones:map.bones.map(at), size:{x:map.W*TILE, z:map.H*TILE, margin:MARGIN},
     spawn:{x:start.x, z:start.z, yaw:Math.PI/2}, land, room, push, reach, sees, flow, guide, areaAt, spotIn, inStart,
     trail:read(trail), stones:read(stones), brookWide:(map.brookWide || 0)*TILE, dry:read(dry), creek, stream:creek ? read(stream) : () => 1e6, creekWide, bridges, basin, X, Z, lift, liftGLSL};
 }

@@ -1,16 +1,16 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.4.0';
-import {H,M,$,ranged} from './state.js?v=0.4.0';
-import {boss as beast,stage} from './stages.js?v=0.4.0';
-import {FIELD,onScreen} from './stage.js?v=0.4.0';
-import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.4.0';
-import {KINDS} from './structures.js?v=0.4.0';
-import {BOONS} from './boons.js?v=0.4.0';
-import {RESPAWN} from './hunter.js?v=0.4.0';
-import {device} from './input.js?v=0.4.0';
-import {padName} from './pad-nav.js?v=0.4.0';
-import {run} from './rounds.js?v=0.4.0';
-import {snapshot,transport} from './battle.js?v=0.4.0';
+import {V} from './kit.js?v=0.5.0';
+import {H,M,$,ranged} from './state.js?v=0.5.0';
+import {boss as beast,stage} from './stages.js?v=0.5.0';
+import {FIELD,onScreen} from './stage.js?v=0.5.0';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.5.0';
+import {KINDS} from './structures.js?v=0.5.0';
+import {BOONS} from './boons.js?v=0.5.0';
+import {RESPAWN} from './hunter.js?v=0.5.0';
+import {device} from './input.js?v=0.5.0';
+import {padName} from './pad-nav.js?v=0.5.0';
+import {run} from './rounds.js?v=0.5.0';
+import {snapshot,transport} from './battle.js?v=0.5.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';
@@ -39,7 +39,9 @@ function drawMap(){
  if(def.phase==='prep'){ // 次の波が来る口
   g.globalAlpha=.6+.35*Math.sin(performance.now()/220);for(const i of waveLanes()){const {x,z}=FIELD.lanes[i].points[0];dot(x,z,13,'#ff5a30')}g.globalAlpha=1;
  }
- dot(FIELD.fire.x,FIELD.fire.z,11,'#ff9038');
+ { // 里の門と塀
+  const {x,z}=FIELD.gate;g.fillStyle='#7a5332';g.fillRect(X(x)-3,Y(z-16),6,32*K);g.fillStyle='#ff9038';g.fillRect(X(x)-6,Y(z-3.6),12,7.2*K);g.strokeRect(X(x)-6,Y(z-3.6),12,7.2*K);
+ }
  for(const m of MOBS.list)if(!m.dead)dot(m.x,m.z,5,'#e84a34');
  if(!M.dead)dot(M.x,M.z,11,'#c01c1c');
  for(const p of snapshot?.players||[])if(p.id!==transport.id&&!p.dead)dot(p.x,p.z,7,'#6cc4ff');
@@ -58,7 +60,7 @@ const buildHelp=()=>pad()?'十字←→ 種類　× 置く　□ 片付ける（
 
 export function drawHud(dt,build){
  wide('hpfill',H.hp/H.maxHp);H.hpR+=(H.hp-H.hpR)*Math.min(1,dt*2);wide('hpold',H.hpR/H.maxHp);wide('stfill',H.st/100);
- wide('corefill',def.core/CORE_MAX);put('coretext','猟火の炉　'+Math.ceil(def.core));$('core').classList.toggle('danger',def.core<CORE_MAX*.3);
+ wide('corefill',def.core/CORE_MAX);put('coretext','里の門　'+Math.ceil(def.core));$('core').classList.toggle('danger',def.core<CORE_MAX*.3);
  put('wood','木材 '+def.wood);
  const last=def.wave===stage.waves.length,mates=snapshot?.players.length||1;
  put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${stage.waves.length}`);
@@ -69,7 +71,7 @@ export function drawHud(dt,build){
  const next=def.phase==='prep'&&!run.choices;show('next',next);if(next)put('next','次に来る獣：'+(last?beast.name+'・':'')+forecast(mates));
  const boss=!M.dead;show('boss',boss);if(boss)wide('bossfill',M.hp/M.maxHp);
  // 設置
- show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　炉のそばにいると体力が戻る'));
+ show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　門の篝火のそばにいると体力が戻る'));
  if(build){
   for(const [i,el] of [...$('kinds').children].entries()){el.classList.toggle('on',i===build.at);el.classList.toggle('poor',def.wood<Object.values(KINDS)[i].cost)}
   put('buildnote',build.problem||Object.values(KINDS)[build.at].text);put('buildkeys',named(buildHelp()));

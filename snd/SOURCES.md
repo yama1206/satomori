@@ -14,5 +14,5 @@
 | [Boar](https://opengameart.org/content/boar-0) | fvcalderan | 猪 |
 | [Squeaky Rat](https://opengameart.org/content/squeaky-rat) | qubodup | ねずみ |
 | [CC0 Deep Monster Roar](https://opengameart.org/content/cc0-deep-monster-roar)・[Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | trazzz123・AntumDeluge | 暴角獣 |
-| [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | 炉の火 |
+| [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev | 篝火 |
 | [Forest Ambience](https://opengameart.org/content/forest-ambience) | TinyWorlds | 森の環境音 |

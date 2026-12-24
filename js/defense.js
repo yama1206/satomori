@@ -1,17 +1,17 @@
-// 守りの決まり：波・炉・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.4.0';
-import {M,online,scene} from './state.js?v=0.4.0';
-import {level,stage} from './stages.js?v=0.4.0';
-import {FIELD,HEARTH} from './stage.js?v=0.4.0';
-import {CORE_R,nextOnLane} from './field-map.js?v=0.4.0';
-import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.4.0';
-import {createStructures,KINDS} from './structures.js?v=0.4.0';
-import {TEAM} from './boons.js?v=0.4.0';
-import {authority,transport} from './battle.js?v=0.4.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.4.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.4.0';
-import {hDamage} from './hunter.js?v=0.4.0';
-import {addFx,dust,shake} from './fx.js?v=0.4.0';
+// 守りの決まり：波・里の門・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.5.0';
+import {M,online,scene} from './state.js?v=0.5.0';
+import {level,stage} from './stages.js?v=0.5.0';
+import {FIELD,GATE} from './stage.js?v=0.5.0';
+import {GATE_HALF,nextOnLane} from './field-map.js?v=0.5.0';
+import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.5.0';
+import {createStructures,KINDS} from './structures.js?v=0.5.0';
+import {TEAM} from './boons.js?v=0.5.0';
+import {authority,transport} from './battle.js?v=0.5.0';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.5.0';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.5.0';
+import {hDamage} from './hunter.js?v=0.5.0';
+import {addFx,dust,shake} from './fx.js?v=0.5.0';
 
 const CORE=1000,FIRST=60,REST=45,ALIVE=22;
 const fresh=round=>({phase:'prep',wave:1,timer:FIRST,core:CORE,wood:level.wood,ready:[],team:{tower:0,trap:0,fence:0,wood:0},left:0,round});
@@ -31,7 +31,7 @@ export async function createDefense(){
 
 // ---------- 小型獣のねらい ----------
 const hunters=()=>[...authority.players.values()].filter(p=>!p.dead);
-const corePoint=m=>{const {x,z}=FIELD.fire,dx=m.x-x,dz=m.z-z,d=Math.hypot(dx,dz)||1;return {id:'core',x:x+dx/d*CORE_R,z:z+dz/d*CORE_R,dist:d-CORE_R}};
+const corePoint=m=>{const at=FIELD.gatePoint(m);return {id:'core',...at,dist:Math.hypot(m.x-at.x,m.z-at.z)}};
 // 飛ぶ獣は柵を気にせず、近くの櫓をねらう
 function goal(m){
  let best=null,far=m.hate>0?12:6;
@@ -51,7 +51,7 @@ function hurt(power,kind,fx,fz,p){
  else if(p.id===transport.id)hDamage(damage,kind,fx,fz);
  else transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});
 }
-function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);HEARTH.hit()}
+function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);GATE.hit()}
 
 // 櫓と罠がねらう相手
 function beasts(){
@@ -59,17 +59,17 @@ function beasts(){
  if(!M.dead)out.push({x:M.x,z:M.z,r:M.bodyR*1.3,hit:n=>mDamage(n,'body')});
  return out;
 }
-// 大型獣のねらい：近くの狩人、いなければ炉
+// 大型獣のねらい：近くの狩人、いなければ里の門
 export function bossTarget(x,z){
  const near=hunters().map(p=>({p,d:Math.hypot(p.x-x,p.z-z)})).filter(o=>o.d<14).sort((a,b)=>a.d-b.d)[0];
- return near?.p||{id:'core',x:FIELD.fire.x,z:FIELD.fire.z};
+ return near?.p||corePoint({x,z});
 }
-// 大型獣の攻撃は、炉と設置物にも当たる（1つの攻撃で1回）
+// 大型獣の攻撃は、里の門と設置物にも当たる（1つの攻撃で1回）
 function bossHits(){
  const attack=authority.attack;if(!attack||authority.phase!=='attack'||attack.kind==='roar')return;
  const elapsed=authority.clock-attack.at-attack.windup,inside=(x,z,r)=>attack.areas.some(a=>activeAttackArea(a,elapsed)&&attackAreaContains(a,x,z,areaProgress(a,elapsed,attack.active),r));
  const once=(key,run)=>{key=attack.id+':'+key+';';if(struck.includes(key))return;struck=struck.split(';').slice(-40).join(';')+key;run()};
- if(inside(FIELD.fire.x,FIELD.fire.z,CORE_R))once('core',()=>hurtCore(attack.damage*2.2));
+ if([-1,0,1].some(s=>inside(FIELD.gatePoint(M).x,FIELD.gate.z+s*(GATE_HALF-1),1)))once('core',()=>hurtCore(attack.damage*2.2));
  for(const s of [...WORKS.list])if(s.kind!=='trap'&&inside(s.x,s.z,1))once(s.id,()=>WORKS.damage(s,attack.damage*4));
 }
 
@@ -92,7 +92,7 @@ function closeWave(){
 function lose(){def.phase='lost';queue=[]}
 export const waiting=()=>online&&def.wave===1;
 export function defenseStep(dt){
- WORKS.animate(dt);HEARTH.set(def.core/CORE);
+ WORKS.animate(dt);GATE.set(def.core/CORE);
  if(!authority)return;
  if(def.phase==='prep'){
   const ids=[...authority.players.keys()],all=ids.every(id=>def.ready.includes(id));
@@ -145,7 +145,7 @@ export function shareDefense(dt){
 }
 export function followDefense(m){
  if(!MOBS||!Array.isArray(m.works)||!Array.isArray(m.mobs)||!['prep','wave','won','lost'].includes(m.phase)||![m.wave,m.timer,m.core,m.wood,m.left,m.round].every(Number.isFinite)||!Array.isArray(m.ready)||!m.team)return;
- if(m.core<def.core&&m.phase==='wave')HEARTH.hit();
+ if(m.core<def.core&&m.phase==='wave')GATE.hit();
  const {phase,wave,timer,core,wood,ready,team,left,round}=m;
  if(round!==def.round){MOBS.clear();WORKS.clear()}
  def={phase,wave,timer,core,wood,ready,team:{tower:+team.tower||0,trap:+team.trap||0,fence:+team.fence||0,wood:+team.wood||0},left,round};

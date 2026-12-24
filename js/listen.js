@@ -1,11 +1,11 @@
-// 見えている様子から音を鳴らす：足音・獣の声・炉。部屋の主でも仲間でも、同じ姿なら同じ音になる
-import {H,M,view} from './state.js?v=0.4.0';
-import {MCL} from './bull.js?v=0.4.0';
-import {CORE_MAX,MOBS,WORKS,def,waiting} from './defense.js?v=0.4.0';
-import {boss as beast} from './stages.js?v=0.4.0';
-import {snapshot} from './battle.js?v=0.4.0';
-import {FIELD} from './stage.js?v=0.4.0';
-import {ear,hum,sfx} from './sound.js?v=0.4.0';
+// 見えている様子から音を鳴らす：足音・獣の声・里の門。部屋の主でも仲間でも、同じ姿なら同じ音になる
+import {H,M,view} from './state.js?v=0.5.0';
+import {MCL} from './bull.js?v=0.5.0';
+import {CORE_MAX,MOBS,WORKS,def,waiting} from './defense.js?v=0.5.0';
+import {boss as beast} from './stages.js?v=0.5.0';
+import {snapshot} from './battle.js?v=0.5.0';
+import {FIELD} from './stage.js?v=0.5.0';
+import {ear,hum,sfx} from './sound.js?v=0.5.0';
 
 const VOICE={slime:'slime',field_rat:'rat',wild_boar:'boar',forest_wolf:'wolf',beetle:'beetle',worker_bee:'bee'};
 const crossed=(from,to,shift)=>Math.floor(to-shift)>Math.floor(from-shift);
@@ -58,16 +58,16 @@ function bigBeast(dt){
  if(!M.dead&&['idle','walk','turn'].includes(M.act)&&(boss.calm-=dt)<=0){boss.calm=6+Math.random()*6;sfx('growl',{at,gain:.6,rate:beast.voice.pitch})}
  Object.assign(boss,{act:M.act,t:M.t,ph:M.ph});
 }
-function hearth(dt){
- const at=FIELD.fire,fire=def.core/CORE_MAX;
+function gate(dt){
+ const at=FIELD.gate,left=def.core/CORE_MAX;
  if(def.core<core&&def.phase!=='prep')sfx('core',{at,gain:1.2});core=def.core;
- // 炉があぶない時は、どこにいても半鐘が鳴る
- if(def.phase==='wave'&&fire<.3){if((alarm-=dt)<=0){alarm=6;sfx('alarm')}}else alarm=0;
+ // 門があぶない時は、どこにいても半鐘が鳴る
+ if(def.phase==='wave'&&left<.3){if((alarm-=dt)<=0){alarm=6;sfx('alarm')}}else alarm=0;
  for(const s of WORKS.list){const hp=works.get(s);if(s.hp&&hp>s.hp)sfx('woodHit',{at:s});works.set(s,s.hp)}
- const left=Math.ceil(def.timer);if(def.phase==='prep'&&!waiting()&&left!==second&&left>0&&left<=3)sfx('tick');second=left;
- hum('fire',{at,gain:.35+.65*fire});hum('forest');
+ const count=Math.ceil(def.timer);if(def.phase==='prep'&&!waiting()&&count!==second&&count>0&&count<=3)sfx('tick');second=count;
+ hum('fire',{at,gain:.7});hum('forest');
 }
 export function listen(dt){
  Object.assign(ear,{x:H.x,z:H.z,yaw:view.camYaw});
- hunter();beasts();bigBeast(dt);hearth(dt);
+ hunter();beasts();bigBeast(dt);gate(dt);
 }
