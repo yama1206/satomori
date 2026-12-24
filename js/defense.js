@@ -1,22 +1,22 @@
 // 守りの決まり：波・里の門・木材・設置物・小型獣のねらい。計算はホスト（P1）だけがして、仲間へは様子を送る
-import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.8.0';
-import {M,online,scene} from './state.js?v=0.8.0';
-import {level,stage} from './stages.js?v=0.8.0';
-import {FIELD,GATE} from './stage.js?v=0.8.0';
-import {GATE_HALF,nextOnLane} from './field-map.js?v=0.8.0';
-import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.8.0';
-import {createStructures,KINDS} from './structures.js?v=0.8.0';
-import {TEAM} from './boons.js?v=0.8.0';
-import {authority,transport} from './battle.js?v=0.8.0';
-import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.8.0';
-import {bossComes,hideBoss,mDamage} from './boss.js?v=0.8.0';
-import {hDamage} from './hunter.js?v=0.8.0';
-import {addFx,dust,shake} from './fx.js?v=0.8.0';
+import {T,V,SPH,rnd,clamp,wrapA,joint} from './kit.js?v=0.8.1';
+import {M,online,scene} from './state.js?v=0.8.1';
+import {level,stage} from './stages.js?v=0.8.1';
+import {FIELD,GATE} from './stage.js?v=0.8.1';
+import {GATE_HALF,nextOnLane} from './field-map.js?v=0.8.1';
+import {createMobs,MOB_DEFS,MOB_NAMES} from './mobs.js?v=0.8.1';
+import {createStructures,KINDS} from './structures.js?v=0.8.1';
+import {TEAM} from './boons.js?v=0.8.1';
+import {authority,transport} from './battle.js?v=0.8.1';
+import {activeAttackArea,areaProgress,attackAreaContains} from './boss-battle.js?v=0.8.1';
+import {bossComes,hideBoss,mDamage} from './boss.js?v=0.8.1';
+import {hDamage} from './hunter.js?v=0.8.1';
+import {addFx,dust,shake} from './fx.js?v=0.8.1';
 
 const CORE=1000,FIRST=60,REST=45,ALIVE=22,MATE_ALIVE=3,MATE_WOOD=30; // 一度に出る獣の数と、仲間1人ごとに増える数・持ってくる木材
 const fresh=round=>({phase:'prep',wave:1,timer:FIRST,core:CORE,wood:level.wood,ready:[],team:{tower:0,trap:0,fence:0,wood:0},left:0,lured:{},round});
 // 人数に合わせた強さ：獣の数・獣の体力・獣が落とす木材・大型獣の体力（それぞれ、ひとりの時の何倍か）
-const CROWD=[null,{count:1,hp:1,wood:1,boss:1},{count:1.6,hp:1,wood:1,boss:1.7},{count:2.3,hp:1.25,wood:.8,boss:2.7},{count:3,hp:1.5,wood:.7,boss:3.8}];
+const CROWD=[null,{count:1,hp:1,wood:1,boss:1},{count:1.6,hp:1.25,wood:.9,boss:2.1},{count:2,hp:1.5,wood:.8,boss:3.1},{count:2.4,hp:1.7,wood:.75,boss:4}];
 const party=()=>CROWD[clamp(authority.players.size,1,4)];
 const came=new Set(['p1']); // この戦いに木材を持ってきた人
 export let def,MOBS,WORKS;
@@ -114,7 +114,7 @@ export function defenseStep(dt){
  }else if(def.phase==='wave'){
   if((gap-=dt)<=0&&queue.length&&MOBS.alive()<ALIVE+MATE_ALIVE*(authority.players.size-1)){
    const {id,lane}=queue.shift(),[at,to]=FIELD.lanes[lane].points;
-   MOBS.spawn(id,at.x+rnd(-4,4),at.z+rnd(-4,4),{lane,yaw:Math.atan2(to.x-at.x,to.z-at.z),share:level.hp*party().hp});gap=1.6/(1+.35*(authority.players.size-1));
+   MOBS.spawn(id,at.x+rnd(-4,4),at.z+rnd(-4,4),{lane,yaw:Math.atan2(to.x-at.x,to.z-at.z),share:level.hp*party().hp});gap=1.6/(1+.5*(authority.players.size-1));
   }
   bossHits();
   const boss=stage.waves[def.wave-1].boss;

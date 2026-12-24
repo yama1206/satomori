@@ -1,7 +1,7 @@
 // ===== 守りの場の形 =====
 // 里の門から道が2〜3本のび、東の獣の口につながる。形は決まった種から作るので、いつも同じになる。
 // 座標は x が東、z が南。戦いの計算は高さ0の平らな地面のまま。
-import {clamp, seeded} from './stage-kit.js?v=0.8.0';
+import {clamp, seeded} from './stage-kit.js?v=0.8.1';
 
 export const TILE = 2.2; // もんだんの1マスを何mにするか
 const STEP = 2.5;        // 段1つ分の高さ（見た目だけ）

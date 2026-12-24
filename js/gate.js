@@ -1,8 +1,8 @@
 // 守る相手：里の門。残りの力が減ると門の板が落ち、なくなると扉が開く。両わきは塀、後ろは里の家
-import {T,V,part,clamp,rnd,toon,olMat} from './kit.js?v=0.8.0';
-import {merge,mix,seeded,step} from './stage-kit.js?v=0.8.0';
-import {addFx,dust} from './fx.js?v=0.8.0';
-import {sfx} from './sound.js?v=0.8.0';
+import {T,V,part,clamp,rnd,toon,olMat} from './kit.js?v=0.8.1';
+import {merge,mix,seeded,step} from './stage-kit.js?v=0.8.1';
+import {addFx,dust} from './fx.js?v=0.8.1';
+import {sfx} from './sound.js?v=0.8.1';
 
 const WOOD=0x7a3b26,BOARD=0x8a5c36,LOG=0x6b4a30,TILE=0x39424a,STONE=0x8d8778,IRON=0x33302e,WALL=0xd8c8a4,THATCH=0x8a7444;
 const tint=color=>{const c=new T.Color(color),rgb=[c.r,c.g,c.b];return ()=>rgb};

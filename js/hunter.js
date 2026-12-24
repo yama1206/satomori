@@ -1,12 +1,12 @@
 // 狩人：操作に合わせた動き・技のつなぎ・被弾
-import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.8.0';
-import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.0';
-import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.8.0';
-import {sfx} from './sound.js?v=0.8.0';
-import {sparks,flashCharge} from './fx.js?v=0.8.0';
-import {shake} from './fx.js?v=0.8.0';
-import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.0';
-import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.0';
+import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.8.1';
+import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.1';
+import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.8.1';
+import {sfx} from './sound.js?v=0.8.1';
+import {sparks,flashCharge} from './fx.js?v=0.8.1';
+import {shake} from './fx.js?v=0.8.1';
+import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.1';
+import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.1';
 
 const FULL_HP=150;
 export const RESPAWN=8; // 力尽きてから、里で起き上がるまでの秒数
@@ -184,7 +184,7 @@ export function hDamage(dmg,kind,fx,fz){
  }
  if(!poison&&weaponType.hurtMult)dmg*=weaponType.hurtMult;
  const cur=HC[H.act],counterGuard=Boolean(!poison&&cur?.guardFrames&&H.t>=cur.guardFrames[0]&&H.t<=cur.guardFrames[1]);
- const armored=Boolean(!poison&&cur?.armor&&H.t<=(cur.hit?.[1]??0)+.05);
+ const armored=Boolean(!poison&&(cur?.armor===true||cur?.armor===kind)&&H.t<=(cur.hit?.[1]??0)+.05);
  if(!poison&&(H.guard||counterGuard)){H.st=Math.max(0,H.st-16);H.stT=.55;dmg*=weaponType.guard?.mult??.5}
  if(armored)dmg*=.7;
   H.hp=Math.max(0,H.hp-Math.max(1,Math.round(dmg)));sfx(H.guard||counterGuard?'guard':'hurt');

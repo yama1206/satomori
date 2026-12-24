@@ -4,15 +4,15 @@ export const STAGES={
  meadow:{name:'里の草原',boss:'meadow_bull',waves:[
   {field_rat:6,slime:3},
   {field_rat:8,wild_boar:3,slime:3},
-  {wild_boar:6,field_rat:10,slime:4},
-  {wild_boar:8,field_rat:14,slime:8},
+  {wild_boar:7,field_rat:12,slime:5},
+  {wild_boar:11,field_rat:16,slime:9},
   {field_rat:8,wild_boar:4,boss:true},
  ]},
  forest:{name:'古森の小川',boss:'wolf',waves:[
   {forest_wolf:4,worker_bee:2},
-  {forest_wolf:6,worker_bee:5,beetle:1},
+  {forest_wolf:5,worker_bee:4,beetle:1},
   {forest_wolf:7,worker_bee:5,beetle:3,lanes:[0,1,2]},
-  {forest_wolf:9,worker_bee:8,beetle:4,lanes:[0,1,2]},
+  {forest_wolf:10,worker_bee:8,beetle:5,lanes:[0,1,2]},
   {forest_wolf:6,worker_bee:5,beetle:2,boss:true,lanes:[0,1,2]},
  ]},
  swamp:{name:'霧の沼地',from:'沼',boss:'swamp_croc',waves:[
@@ -33,7 +33,7 @@ export const BOSSES={
 export const LEVELS={
  easy:{name:'やさしい',hp:.8,atk:.7,count:.85,wood:130},
  normal:{name:'ふつう',hp:1,atk:1,count:1,wood:100},
- hard:{name:'むずかしい',hp:1.35,atk:1.3,count:1.4,wood:110},
+ hard:{name:'むずかしい',hp:1.3,atk:1.25,count:1.3,wood:110},
 };
 const KEY='satomori_place_v1';
 export function readPlace(){

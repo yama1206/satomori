@@ -1,23 +1,24 @@
 // 画面全体で使う物：選んだ支度、狩人(H)、大型獣(M)、カメラの向き、場面
-import {T} from './kit.js?v=0.8.0';
-import {readLoadout} from './loadout.js?v=0.8.0';
-import {weaponMoves} from '../lib/jsm/hunter/hunter-moves.js?v=0.8.0';
+import {T} from './kit.js?v=0.8.1';
+import {readLoadout} from './loadout.js?v=0.8.1';
+import {weaponMoves} from '../lib/jsm/hunter/hunter-moves.js?v=0.8.1';
 
-export const VERSION='0.8.0';
+export const VERSION='0.8.1';
 export const $=id=>document.getElementById(id);
 export const params=new URLSearchParams(location.search);
 export const mode=params.get('mode')||'solo',online=mode!=='solo';
 export const loadout=readLoadout();
 // 武器の性能。power は技の強さ、charge はため時間（秒）と倍率
+// hurtMult：受ける傷の倍率
 // lure：一度に引き付けられる小型獣の数。あふれた獣は里の門へ向かう
 // swing：剣先が届く長さ（m）と左右の幅（ラジアン）。これがある武器は、狩人の前の扇の中の相手に当たる
 //  many は、いちばん近い相手のほかに当たる分の威力。heavy の武器は、当たった小型獣を全部ひるませる（ほかは、いちばん近い1匹だけ）
 // leech：強化「血の猛り」で1回に戻る体力の倍率　storm：強化「雷鳴の一撃」が出る技と、その説明
 export const WEAPONS={
- greatsword:{id:'iron_greatsword',type:'greatsword',name:'鉄の大剣',attack:12,crit:5,lure:4,
-  kind:{power:1.25,guard:{mult:.5},charge:{levels:[.55,1.1,1.65]}}},
+ greatsword:{id:'iron_greatsword',type:'greatsword',name:'鉄の大剣',attack:25,crit:5,lure:4,
+  kind:{power:1.25,hurtMult:.75,guard:{mult:.5},charge:{levels:[.55,1.1,1.65]}}},
  bow:{id:'iron_bow',type:'bow',name:'鉄の弓',attack:10,crit:10,lure:1,
-  kind:{power:.62,bow:true,hurtMult:1.25,charge:{levels:[.35,.8,1.3],mult:[1.4,2.3,3.3]}}},
+  kind:{power:.58,bow:true,hurtMult:1.25,charge:{levels:[.35,.8,1.3],mult:[1.4,2.3,3.3]}}},
  // 片手剣：手数と守りの両立。盾で打つと大型獣の頭に効く
  sword:{id:'iron_sword',type:'sword',name:'鉄の片手剣',attack:10,crit:5,lure:3,
   kind:{power:.54,guard:{mult:.65},swing:{reach:1.9,arc:1.92,many:.3},storm:{moves:['fin','bash'],text:'3段目の斬りと盾打ちで、まわりに雷'}}},

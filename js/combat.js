@@ -1,11 +1,11 @@
 // 狩人の攻撃の当たり：剣・矢・弓の狙い
-import {T,V,rnd,clamp,wrapA} from './kit.js?v=0.8.0';
-import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.8.0';
-import {HC} from './clips.js?v=0.8.0';
-import {mDamage} from './boss.js?v=0.8.0';
-import {MOBS} from './defense.js?v=0.8.0';
-import {sfx} from './sound.js?v=0.8.0';
-import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.8.0';
+import {T,V,rnd,clamp,wrapA} from './kit.js?v=0.8.1';
+import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.8.1';
+import {HC} from './clips.js?v=0.8.1';
+import {mDamage} from './boss.js?v=0.8.1';
+import {MOBS} from './defense.js?v=0.8.1';
+import {sfx} from './sound.js?v=0.8.1';
+import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.8.1';
 
 // 大型獣の当たり判定（体の球）
 function MHBf(){return [['head',null,V(0,0,M.headZ),M.bodyR*0.75],['neck',null,V(0,0,0.4),M.bodyR*0.7],['body',null,V(0,0.2,M.FZ-M.midZ),M.bodyR],['body',null,V(0,0,0),M.bodyR*1.05],['body',null,V(0,0,M.HZ-M.midZ),M.bodyR],['leg','fLL',V(0,-0.3,0),0.5],['leg','fLR',V(0,-0.3,0),0.5],['leg','bLL',V(0,-0.3,0),0.5],['leg','bLR',V(0,-0.3,0),0.5]]}
@@ -64,14 +64,16 @@ export function updateShots(dt){
 function hitSpheres(){return [...(M.dead?[]:mSpheres()),...MOBS.spheres()]}
 // 剣の刃が通った所にいる相手へ。何匹でもまとめて斬れる
 export function checkSwordHit(){
- const c=HC[H.act],w=c?.hits?c.hits[H.hitIdx]:c?.hit;
+ const c=HC[H.act],w=c?.hits?c.hits[H.hitIdx]:c?.sweep||c?.hit;
  if(!w||!H.inHand||H.t<w[0]||H.t>w[1])return;
  if(ranged){if(!H.hitDone)shootArrow(c);return}
  const spheres=hitSpheres(),level=c.hold!==undefined?H.charge:0;
  if(weaponType.swing){swingHit(c,spheres,level);return}
  for(let z=.3;z<=1.75;z+=.18){
   const p=H.sword.localToWorld(V(0,0,z)),old=H.prevTip?.[Math.round(z*10)],middle=old?.clone().lerp(p,.5);
-  for(const [part,center,r] of spheres){
+  for(const [part,at,r] of spheres){
+   // 横になぐ刃は高い所を通るので、足もとの小型獣には高さを合わせる
+   const center=c.sweep&&part.startsWith('mob:')?V(at.x,Math.max(at.y,p.y),at.z):at;
    if(H.struck.has(targetOf(part))||!(p.distanceTo(center)<r||middle?.distanceTo(center)<r))continue;
    H.struck.add(targetOf(part));dealWeaponHit(part,p,c.dmg[Math.min(level,c.dmg.length-1)],level,c.stop);
   }
