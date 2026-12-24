@@ -1,18 +1,18 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.8.0';
-import {H,M,$,mode,online,ranged,weapon,MOVESET} from './state.js?v=0.8.0';
-import {boss as beast,stage} from './stages.js?v=0.8.0';
-import {FIELD,onScreen} from './stage.js?v=0.8.0';
-import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.8.0';
-import {KINDS} from './structures.js?v=0.8.0';
-import {BOONS} from './boons.js?v=0.8.0';
-import {RESPAWN} from './hunter.js?v=0.8.0';
-import {device} from './input.js?v=0.8.0';
-import {padName} from './pad-nav.js?v=0.8.0';
-import {moveNames} from '../lib/jsm/hunter/hunter-moves.js?v=0.8.0';
-import {run} from './rounds.js?v=0.8.0';
-import {snapshot,transport} from './battle.js?v=0.8.0';
-import {COLORS} from './body.js?v=0.8.0';
+import {V} from './kit.js?v=0.8.1';
+import {H,M,$,mode,online,ranged,weapon,MOVESET} from './state.js?v=0.8.1';
+import {boss as beast,stage} from './stages.js?v=0.8.1';
+import {FIELD,onScreen} from './stage.js?v=0.8.1';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.8.1';
+import {KINDS} from './structures.js?v=0.8.1';
+import {BOONS} from './boons.js?v=0.8.1';
+import {RESPAWN} from './hunter.js?v=0.8.1';
+import {device} from './input.js?v=0.8.1';
+import {padName} from './pad-nav.js?v=0.8.1';
+import {moveNames} from '../lib/jsm/hunter/hunter-moves.js?v=0.8.1';
+import {run} from './rounds.js?v=0.8.1';
+import {snapshot,transport} from './battle.js?v=0.8.1';
+import {COLORS} from './body.js?v=0.8.1';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
 const pad=()=>device==='pad';

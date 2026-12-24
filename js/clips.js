@@ -1,6 +1,6 @@
 // 狩人の動き（キー姿勢）。武器の技の表は hunter-moves.js
-import {clip,EASE} from './kit.js?v=0.8.0';
-import {weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.0';
+import {clip,EASE} from './kit.js?v=0.8.1';
+import {weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.1';
 // ---------- 狩人の姿勢 ----------
 const hp0=(o)=>Object.assign({uArmL:[0,0,0.12],uArmR:[0,0,-0.12],fArmL:[-0.2,0,0],fArmR:[-0.2,0,0]},o);
 export const STAND=hp0({uArmL:[.025,0,.14],uArmR:[.025,0,-.14],fArmL:[-.08,0,-.065],fArmR:[-.08,0,.065],handL:[.025,0,.015],handR:[.025,0,-.015]});
@@ -70,7 +70,7 @@ export function mkHunterClips(rig){const G=GUARD;
    id,hold:m.hold?.at,holdBtn:m.hold?.btn,holdMotion:m.hold?.motion,hit:m.hit||(m.hits?span:undefined),hits:m.hits,
    win:[m.win??m.dur*.7,m.dur],cancel:m.cancel??m.dur*.7,move:m.move||[],next:m.next||{},
    dmg:m.dmgs||[Math.round(100*weaponType.power*(m.dmg??1))],stop:weapon.type==='greatsword'?[.09,.04]:[ranged?.035:.055,.025],
-   motion:m.motion,armor:m.armor,guardFrames:m.guardFrames,glow:m.glow,pierce:m.pierce,stun:m.stun,
+   motion:m.motion,armor:m.armor,sweep:m.sweep,guardFrames:m.guardFrames,glow:m.glow,pierce:m.pierce,stun:m.stun,
    reach:m.reach,arc:m.arc,walk:m.walk,repeat:m.repeat,demonOnly:m.demonOnly,
   });
  }
