@@ -1,0 +1,12 @@
+html,body{margin:0;min-height:100%}
+body{display:flex;align-items:center;min-height:100vh;background:#17130d url(img/title.jpg) center/cover;color:#fff8e6;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#120d08ee,#120d08aa 40%,transparent 75%)}
+main{position:relative;width:min(460px,90vw);margin:32px 6vw}
+h1{margin:0;font-size:72px;letter-spacing:.12em;text-shadow:0 0 26px #c8581c}
+main>p{margin:6px 0 26px;font-size:18px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+label{display:grid;gap:4px;font-size:15px;color:#e8cf9c}
+select,input,button{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #a97f42;border-radius:6px;background:#2a1c10;color:#fff8e6;font:17px inherit;font-family:inherit;font-size:17px}
+button{background:#5a3518;cursor:pointer}button:hover{background:#74471f}#solo{font-size:22px;font-weight:bold;background:#a14c16}#solo:hover{background:#b95b1f}
+#go{display:grid;gap:12px}#go div{display:grid;grid-template-columns:1fr 150px;gap:10px}
+#note{min-height:1.5em;margin:12px 0;color:#ffb090}

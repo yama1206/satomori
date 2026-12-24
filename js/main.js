@@ -1,0 +1,157 @@
+// 起動と、1コマごとの流れ
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.1.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.1.0';
+import {lookOf} from './loadout.js?v=0.1.0';
+import {HC} from './clips.js?v=0.1.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.1.0';
+import {loadBody} from './body.js?v=0.1.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.1.0';
+import {loadBoss,mUpdate} from './boss.js?v=0.1.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.1.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.1.0';
+import {MOBS,WAVES,WORKS,ask,createDefense,def,defenseStep,resetDefense} from './defense.js?v=0.1.0';
+import {KINDS,createGhost} from './structures.js?v=0.1.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.1.0';
+import {calm,readInput} from './input.js?v=0.1.0';
+import {createMap,drawHud} from './hud.js?v=0.1.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.1.0';
+import {sfx} from './sound.js?v=0.1.0';
+import {hold} from './arena.js?v=0.1.0';
+import {createPadNav} from './pad-nav.js?v=0.1.0';
+import {createPeerRoom} from './peer.js?v=0.1.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.1.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.1.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.1.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.1.0';
+
+const WARM=8,HEAL=10; // 炉の暖かさが届く距離と、1秒に戻る体力
+const kinds=Object.keys(KINDS);
+let paused=false,ended=false,build=null,ghost,lastKind=0;
+
+// ---------- 止めた時・終わった時・切れた時の板 ----------
+function panel(title,text,buttons){
+ $('panel-title').textContent=title;$('panel-text').textContent=text;
+ $('panel-buttons').replaceChildren(...buttons.map(([label,act])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=act;return b}));
+ $('panel').hidden=false;document.exitPointerLock?.();
+}
+const title=()=>{location.href='index.html'},closePanel=()=>{$('panel').hidden=true;document.activeElement?.blur()};
+function pause(on){
+ paused=on;if(!on){closePanel();return}
+ panel(online?'メニュー（戦いは続いています）':'ひと休み',ranged?'鉄の弓':'鉄の大剣',[['続ける',()=>pause(false)],...(authority?[['最初からやり直す',again]]:[]),['タイトルへ',title]]);
+}
+function again(){paused=ended=false;closePanel();resetDefense();newRound();beginHunter();build=null}
+function finish(won){
+ ended=true;build=null;
+ panel(won?'里を守りぬいた！':'猟火の炉が消えた…',won?`暴角獣を討ち、${WAVES.length}つの波を越えました。`:`第${def.wave}波で力尽きました。設置物の場所や強化を変えて、もう一度。`,
+  [...(authority?[['もう一度',again]]:[]),['タイトルへ',title]]);
+ if(!authority)$('panel-text').textContent+='　部屋の主が「もう一度」を選ぶと、また始まります。';
+}
+const nav=createPadNav({root:()=>$('panel').hidden?null:$('panel'),back(){if(paused)pause(false)}});
+
+// ---------- 設置 ----------
+function spot(){
+ const yaw=view.camYaw,far=kinds[build.at]==='trap'?2.8:3.2;
+ return {kind:kinds[build.at],x:H.x+Math.sin(yaw)*far,z:H.z+Math.cos(yaw)*far,yaw};
+}
+function buildStep(act){
+ if(act.build||act.back){build=null;ghost.show(null);return}
+ const move=act.right-act.left;if(move){build.at=(build.at+move+kinds.length)%kinds.length;lastKind=build.at}
+ if(act.number)lastKind=build.at=act.number-1;
+ const p=spot();build.problem=WORKS.problem(p.kind,p.x,p.z,p.yaw,def.wood);ghost.show(p.kind,p.x,p.z,p.yaw,!build.problem);
+ if(act.place){if(build.problem)sfx('scrape');else ask({type:'build',...p})}
+ if(act.sell||act.sheathe){
+  const near=WORKS.list.map(s=>({s,d:WORKS.nearest(s,p).dist})).filter(o=>o.d<2.2).sort((a,b)=>a.d-b.d)[0];
+  if(near)ask({type:'sell',id:near.s.id});
+ }
+}
+
+// ---------- 1コマ ----------
+export function step(dt){
+ const menu=!$('panel').hidden,mine=menu?'menu':run.choices?'pick':build?'build':'fight',act=readInput(dt,mine);
+ nav.update(dt);
+ if(act.menu&&!ended&&(!menu||paused))pause(!paused);
+ if(paused&&!online)return;
+ if(mine==='pick'){
+  run.at=(run.at+act.right-act.left+3)%3;
+  if(act.number)choose(act.number-1);else if(act.ok)choose(run.at);
+ }else if(mine==='build')buildStep(act);
+ else if(mine==='fight'&&act.build&&!H.dead&&!ended){build={at:lastKind,problem:''}}
+ if(act.up&&mine!=='pick'&&mine!=='menu'&&def.phase==='prep')ask({type:'ready'});
+ if(H.dead&&build){build=null;ghost.show(null)}
+ if(ended)calm();
+
+ const stop=view.hitStop>0;if(stop)view.hitStop-=dt;
+ const slow=stop?dt*.02:dt;
+ if(H.inHand)recordTip();
+ hUpdate(slow,I);
+ if(H.dead>RESPAWN&&def.phase!=='lost'){hunterRise(startPlace());placeCamera()}
+ // 炉のそばでは、少しずつ傷がいえる
+ if(!H.dead&&H.hp<H.maxHp&&Math.hypot(H.x-FIELD.fire.x,H.z-FIELD.fire.z)<WARM)H.hp=Math.min(H.maxHp,H.hp+HEAL*slow);
+ if(authority){updateMyState();authority.step(slow);if(M.o.visible)mUpdate(slow)}
+ MOBS.update(slow,H);
+ for(const m of MOBS.list){const dx=m.x-cam.position.x,dz=m.z-cam.position.z,d=Math.hypot(dx,dz);m.o.visible=d<12||d<90&&dx*Math.sin(view.camYaw)+dz*Math.cos(view.camYaw)>0}
+ defenseStep(slow);
+
+ // 狩人の体：暴角獣と設置物から押し出す
+ const attack=snapshot?.attack,rushing=snapshot?.phase!=='recovery'&&(attack?.path?.length>0||snapshot?.phase==='attack'&&attack?.attackId==='cprep');
+ if(!M.dead&&!rushing)for(const z of [M.FZ,(M.FZ+M.HZ)/2,M.HZ]){
+  const p=M.o.localToWorld(V(0,0,z)),r=M.bodyR*1.375+.35,dx=H.x-p.x,dz=H.z-p.z,d=Math.hypot(dx,dz);
+  if(d<r&&d>1e-4){H.x=p.x+dx/d*r;H.z=p.z+dz/d*r}
+ }
+ WORKS.block(H,.35);hold(H,48,.5);
+ poseHunter(slow);
+ M.o.position.set(M.x,0,M.z);M.o.rotation.y=M.yaw;applyPose(M,M.pose);if(M.o.visible)M.mouth?.(M);M.o.updateMatrixWorld(true);
+ if(!stop){checkSwordHit();updateShots(slow)}
+ syncBattle(dt);
+ updTrail();updFx(dt);updCam(dt,I.focus);updDmg(dt);
+ if(ended&&def.phase==='prep'){ended=false;closePanel()} // 部屋の主が、もう一度始めた
+ const from=followRun();if(from)announce(from);
+ drawHud(dt,build);
+}
+function poseHunter(dt){
+ H.o.position.set(H.x,0,H.z);H.o.rotation.y=H.yaw;applyPose(H,H.pose);H.body.quaternion.identity();
+ const authored=H.motionPlayer.apply(H,I,H.motionAssets,HC,dt);
+ H.clothes.update(dt,{speed:H.spd,yaw:H.yaw,lift:H.body.position.y,attack:H.act==='loco'?0:1},H.o.position.distanceTo(cam.position));
+ H.o.updateMatrixWorld(true);alignGrip(H,weapon,authored,dt);poseGear(H,H.inHand,bowLoose());H.o.updateMatrixWorld(true);
+ if(!authored&&weapon.type==='greatsword'&&H.inHand&&!['cover','down'].includes(H.act)&&!H.dead){ // 左手で柄を握る
+  ik2(H.J.uArmL,H.J.fArmL,H.la,H.lf,H.sword.localToWorld(V(0,0,-.2)),H.J.chest.localToWorld(V(.6,-.5,-.25)));H.J.handL.quaternion.identity();H.J.handL.updateMatrixWorld(true);
+ }
+ // ため終わったら、刃の光を消す
+ if(HC[H.act]?.hold===undefined){H.charge=0;H.bladeMat.emissive.set(0)}
+}
+function announce(from){
+ if(def.phase==='wave'){
+  if(WAVES[def.wave-1].boss){showMsg('暴角獣 襲来','猟火の炉を守れ');sfx('roar')}
+  else{showMsg('第'+def.wave+'波','獣が森から来る');sfx('roarS')}
+ }else if(def.phase==='prep'&&from==='wave')showMsg('波を越えた','強化を1つ選べます');
+ else if(def.phase==='won')finish(true);
+ else if(def.phase==='lost'){sfx('roar');finish(false)}
+}
+
+// ---------- 起動 ----------
+const loading=text=>{$('ld-text').textContent=text};
+function stuck(text){
+ $('ld').hidden=false;loading(text);const back=document.createElement('a');back.href='index.html';back.textContent='タイトルに戻る';$('ld').append(back);
+}
+async function start(){
+ loading(online?'部屋につないでいます…':'読み込んでいます…');
+ const room=online?await createPeerRoom(mode,params.get('code')||'','satomori',{retry:mode==='lguest'?20:0}):null;
+ if(room&&(mode==='host'||mode==='lhost')){$('room').hidden=false;$('room').textContent='部屋の番号 '+room.code}
+ loading('草原と狩人を用意しています…');
+ buildScene();
+ const [body,motions]=await Promise.all([loadBody(lookOf(loadout)),loadHunterMotions(HN,{blocky:true}),loadBoss(scene),createDefense()]);
+ hunterInit(Object.assign(body,{motionAssets:motions}),scene);initTrail();ghost=createGhost(scene);createMap();
+ startBattle(room,()=>stuck('部屋の主との接続が切れました。'));
+ $('ver').textContent='ver '+VERSION;$('ld').hidden=true;
+ let last=performance.now();
+ const loop=now=>{
+  const ms=now-last;last=now;
+  if(!window.SATO_MANUAL){step(clamp(ms/1000,0,.05));renderer.render(scene,cam);watchSpeed(ms)}
+  requestAnimationFrame(loop);
+ };
+ requestAnimationFrame(loop);
+ addEventListener('pagehide',()=>room?.close());
+}
+// 動作の確認用
+window.SATO={H,I,M,step,ask,run,view,cam,get def(){return def},get MOBS(){return MOBS},get WORKS(){return WORKS},get field(){return FIELD},get authority(){return authority},get transport(){return transport},draw(){renderer.render(scene,cam);return renderer.info.render},ready:false};
+start().then(()=>{window.SATO.ready=true},error=>{console.error(error);stuck(error.message||'始められませんでした。')});

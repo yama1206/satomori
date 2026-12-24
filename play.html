@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>里守り</title>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<link rel="stylesheet" href="play.css?v=0.1.0">
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud">
+ <div id="left">
+  <div class="bar" id="hp"><b id="hpold"></b><i id="hpfill"></i></div>
+  <div class="bar" id="st"><i id="stfill"></i></div>
+  <div id="wood"></div><div id="room" hidden></div>
+ </div>
+ <div id="top">
+  <div id="wave"></div>
+  <div class="bar" id="core"><i id="corefill"></i><span id="coretext"></span></div>
+  <div id="state"></div>
+  <div id="boss" hidden>暴角獣<div class="bar"><i id="bossfill"></i></div></div>
+  <div id="attack-warning" hidden></div>
+ </div>
+ <canvas id="map"></canvas>
+ <div id="msg"></div><div id="sub"></div><div id="chg"></div>
+ <div id="fallen" hidden></div>
+ <div id="boons" hidden><h2>強化を1つ選ぶ</h2><div id="cards"></div><p id="boonkeys"></p></div>
+ <div id="bottom">
+  <div id="build" hidden><div id="kinds"></div><p id="buildnote"></p><p id="buildkeys"></p></div>
+  <div id="buildhint" hidden></div>
+  <div id="taken"></div><div id="help"></div>
+ </div>
+ <div id="ver"></div>
+</div>
+<section id="panel" hidden><h2 id="panel-title"></h2><p id="panel-text"></p><div id="panel-buttons"></div></section>
+<div id="ld"><span id="ld-text">読み込んでいます…</span></div>
+<script type="module" src="./js/main.js?v=0.1.0"></script>
+</body></html>
