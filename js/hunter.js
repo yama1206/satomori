@@ -1,12 +1,12 @@
 // 狩人：操作に合わせた動き・技のつなぎ・被弾
-import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.7.0';
-import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.7.0';
-import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.7.0';
-import {sfx} from './sound.js?v=0.7.0';
-import {sparks,flashCharge} from './fx.js?v=0.7.0';
-import {shake} from './fx.js?v=0.7.0';
-import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.7.0';
-import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.7.0';
+import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.8.0';
+import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.0';
+import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.8.0';
+import {sfx} from './sound.js?v=0.8.0';
+import {sparks,flashCharge} from './fx.js?v=0.8.0';
+import {shake} from './fx.js?v=0.8.0';
+import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.0';
+import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.0';
 
 const FULL_HP=150;
 export const RESPAWN=8; // 力尽きてから、里で起き上がるまでの秒数
@@ -14,7 +14,7 @@ export function hunterInit(body,scene){
  Object.assign(H,body);
  H.J.handR.scale.set(1,1,1);H.J.handL.scale.set(1,1,1);scene.add(H.o);mkHunterClips(H.rig);
  mountGear(H.J,H.gear);
- H.weaponLook=weapon.type;
+ H.weaponLook={lance:'spear',tachi:'greatsword'}[weapon.type]||weapon.type; // 動きの組：槍は盾槍、太刀は大剣のものを使う
  H.pose=P(H.rig,STAND);H.prev=P(H.rig,STAND);H.tmp=P(H.rig,STAND);
  H.o.traverse(m=>{if(m.isMesh)m.receiveShadow=false});
 }
@@ -26,7 +26,7 @@ export function hunterReset(spawn){
 export function hunterRise(spawn){
  H.maxHp=FULL_HP+H.buffs.hp;
  Object.assign(H,{x:spawn.x,z:spawn.z,yaw:spawn.yaw,spd:0,hp:H.maxHp,hpR:H.maxHp,st:100,stT:0,drawn:false,act:'loco',t:0,ph:0,blendT:1,blendDur:.1,charge:0,chargeT:0,kbx:0,kbz:0,inv:2,queued:null,hitDone:false,ev:{},dead:0,
-  released:false,guard:false,flow:0,flowTime:0,perfectTime:0,struck:new Set()});
+  released:false,guard:false,demon:false,flow:0,flowTime:0,perfectTime:0,struck:new Set()});
  view.camYaw=H.yaw;
  H.motionPlayer=createHunterMotionPlayer(H.rig.names);H.motionPlayback=null;
  holdSword(false);
@@ -150,7 +150,7 @@ export function hUpdate(dt,I){const c=HC[H.act];H.inv=Math.max(0,H.inv-dt);
  if(c?.move)for(const [a,b,dist,ease=EASE.sio] of c.move){const u0=clamp((t0-a)/(b-a),0,1),u1=clamp((H.t-a)/(b-a),0,1),d=(ease(u1)-ease(u0))*dist*(H.act.startsWith('atk')?1+H.charge*0.1:H.act==='hop'?H.hopSign:1);H.x+=Math.sin(H.yaw)*d;H.z+=Math.cos(H.yaw)*d}
  if(c?.hits){const i=c.hits.findIndex(w=>H.t>=w[0]&&H.t<=w[1]);if(i>=0&&i!==H.hitIdx){H.hitIdx=i;H.hitDone=false;H.struck.clear();if(i>0)sfx('swing')}}
  if(H.act.startsWith('atk')&&H.drawAtk&&!H.inHand&&H.t>Math.min(.22,c.dur*.23)){holdSword(true);sfx('draw')}
- if(H.act==='atk_demon'&&!H.demon&&H.t>=c.dur*.6){H.demon=true}
+ if(H.act==='atk_demon'&&!H.demon&&H.t>=c.dur*.6){H.demon=true;sfx('charge2')}
  if(H.act==='draw'){
   const btn=pressedBtn(I);if(btn)H.queued=btn;
   if(!H.inHand&&H.t>=c.swap){holdSword(true);H.drawn=true;sfx('draw')}
@@ -179,7 +179,7 @@ export function hIframe(){const c=HC[H.act];return H.dead||H.inv>0||(c?.ifr&&H.t
 export function hDamage(dmg,kind,fx,fz){
  const poison=kind==='poison';
  if((!poison&&hIframe())||H.dead){
-  if(!H.dead&&H.act==='roll'&&weaponType.perfect&&H.t<=weaponType.perfect.window)H.perfectTime=weaponType.perfect.time;
+  if(!H.dead&&H.act==='roll'&&weaponType.perfect&&H.t<=weaponType.perfect.window){if(!H.perfectTime){sfx('charge2');sparks(V(H.x,1.2,H.z),6,true)}H.perfectTime=weaponType.perfect.time}
   return false;
  }
  if(!poison&&weaponType.hurtMult)dmg*=weaponType.hurtMult;

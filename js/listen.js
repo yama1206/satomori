@@ -1,11 +1,11 @@
 // 見えている様子から音を鳴らす：足音・獣の声・里の門。部屋の主でも仲間でも、同じ姿なら同じ音になる
-import {H,M,view} from './state.js?v=0.7.0';
-import {MCL} from './bull.js?v=0.7.0';
-import {CORE_MAX,MOBS,WORKS,def,waiting} from './defense.js?v=0.7.0';
-import {boss as beast} from './stages.js?v=0.7.0';
-import {snapshot} from './battle.js?v=0.7.0';
-import {FIELD} from './stage.js?v=0.7.0';
-import {ear,hum,sfx} from './sound.js?v=0.7.0';
+import {H,M,view} from './state.js?v=0.8.0';
+import {MCL} from './bull.js?v=0.8.0';
+import {CORE_MAX,MOBS,WORKS,def,waiting} from './defense.js?v=0.8.0';
+import {boss as beast} from './stages.js?v=0.8.0';
+import {snapshot} from './battle.js?v=0.8.0';
+import {FIELD} from './stage.js?v=0.8.0';
+import {ear,hum,sfx} from './sound.js?v=0.8.0';
 
 const VOICE={slime:'slime',field_rat:'rat',wild_boar:'boar',forest_wolf:'wolf',beetle:'beetle',worker_bee:'bee',poison_frog:'frog',leech:'leech',spore_mushroom:'shroom'};
 const crossed=(from,to,shift)=>Math.floor(to-shift)>Math.floor(from-shift);

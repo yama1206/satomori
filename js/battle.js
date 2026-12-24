@@ -1,22 +1,22 @@
 // 部屋の中の戦い：大型獣の攻撃の判定と、位置・姿勢・守りの様子のやりとり
-import {T,setAct,clamp} from './kit.js?v=0.7.0';
-import {H,M,$,scene,online,loadout,weapon} from './state.js?v=0.7.0';
-import {lookOf} from './loadout.js?v=0.7.0';
-import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.7.0';
-import {BossTelegraph} from './boss-telegraph.js?v=0.7.0';
-import {BossEffects} from './boss-effects.js?v=0.7.0';
-import {VisualSnapshots} from './multiplayer-perf.js?v=0.7.0';
-import {PartyLooks,packPose} from './party-look.js?v=0.7.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.7.0';
-import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.7.0';
-import {hideBoss,mDamage} from './boss.js?v=0.7.0';
-import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.7.0';
-import {FIELD,placeCamera} from './stage.js?v=0.7.0';
-import {dust,ring,shake} from './fx.js?v=0.7.0';
-import {sfx} from './sound.js?v=0.7.0';
-import {syncMates} from './mates.js?v=0.7.0';
-import {hold} from './arena.js?v=0.7.0';
-import {newRound} from './rounds.js?v=0.7.0';
+import {T,setAct,clamp} from './kit.js?v=0.8.0';
+import {H,M,$,scene,online,loadout,weapon} from './state.js?v=0.8.0';
+import {lookOf} from './loadout.js?v=0.8.0';
+import {BossAuthority,LocalBattlePlayer,MockBattleBus} from './boss-battle.js?v=0.8.0';
+import {BossTelegraph} from './boss-telegraph.js?v=0.8.0';
+import {BossEffects} from './boss-effects.js?v=0.8.0';
+import {VisualSnapshots} from './multiplayer-perf.js?v=0.8.0';
+import {PartyLooks,packPose} from './party-look.js?v=0.8.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.8.0';
+import {hDamage,hIframe,hunterReset} from './hunter.js?v=0.8.0';
+import {hideBoss,mDamage} from './boss.js?v=0.8.0';
+import {accept,bossTarget,def,followDefense,shareDefense} from './defense.js?v=0.8.0';
+import {FIELD,placeCamera} from './stage.js?v=0.8.0';
+import {dust,ring,shake} from './fx.js?v=0.8.0';
+import {sfx} from './sound.js?v=0.8.0';
+import {syncMates} from './mates.js?v=0.8.0';
+import {hold} from './arena.js?v=0.8.0';
+import {newRound} from './rounds.js?v=0.8.0';
 
 export let authority,localBattle,transport,snapshot=null,drawn=null;
 let looks=null,telegraph,effects,sendClock=0,sendPhase='',controlSequence=0,round=null;
@@ -54,7 +54,7 @@ export function startBattle(room,onDisconnect){
   authority=new BossAuthority(transport,(from,message)=>{
    const p=authority.players.get(from);
    if(M.dead||p.dead||Math.hypot(p.x-M.x,p.z-M.z)>(message.ranged?32:8))return false;
-   mDamage(message.damage,['head','leg'].includes(message.part)?message.part:'body');return true;
+   mDamage(message.damage,['head','leg'].includes(message.part)?message.part:'body',Number.isFinite(message.stun)?clamp(message.stun,0,200):0);return true;
   });
   authority.pick=bossTarget;authority.limit=Math.max(FIELD.size.x,FIELD.size.z);
  }

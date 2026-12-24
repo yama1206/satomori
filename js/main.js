@@ -1,31 +1,31 @@
 // 起動と、1コマごとの流れ
-import {V,applyPose,clamp,ik2} from './kit.js?v=0.7.0';
-import {H,I,M,$,VERSION,cam,loadout,mode,online,params,ranged,scene,view,weapon} from './state.js?v=0.7.0';
-import {lookOf} from './loadout.js?v=0.7.0';
-import {HC} from './clips.js?v=0.7.0';
-import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.7.0';
-import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.7.0';
-import {loadBody} from './body.js?v=0.7.0';
-import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.7.0';
-import {loadBoss,mUpdate,rollBoss} from './boss.js?v=0.7.0';
-import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.7.0';
-import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.7.0';
-import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.7.0';
-import {KINDS,createGhost} from './structures.js?v=0.7.0';
-import {choose,followRun,newRound,run} from './rounds.js?v=0.7.0';
-import {listen} from './listen.js?v=0.7.0';
-import {calm,device,readInput} from './input.js?v=0.7.0';
-import {createMap,drawHud} from './hud.js?v=0.7.0';
-import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.7.0';
-import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.7.0';
-import {touch} from './device.js?v=0.7.0';
-import {hold} from './arena.js?v=0.7.0';
-import {activePad,createPadNav} from './pad-nav.js?v=0.7.0';
-import {createPeerRoom} from './peer.js?v=0.7.0';
-import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.7.0';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.7.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.7.0';
-import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.7.0';
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.8.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,scene,view,weapon} from './state.js?v=0.8.0';
+import {lookOf} from './loadout.js?v=0.8.0';
+import {HC} from './clips.js?v=0.8.0';
+import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.8.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.8.0';
+import {loadBody} from './body.js?v=0.8.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.8.0';
+import {loadBoss,mUpdate,rollBoss} from './boss.js?v=0.8.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.8.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.8.0';
+import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.8.0';
+import {KINDS,createGhost} from './structures.js?v=0.8.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.8.0';
+import {listen} from './listen.js?v=0.8.0';
+import {calm,device,readInput} from './input.js?v=0.8.0';
+import {createMap,drawHud} from './hud.js?v=0.8.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.8.0';
+import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.8.0';
+import {touch} from './device.js?v=0.8.0';
+import {hold} from './arena.js?v=0.8.0';
+import {activePad,createPadNav} from './pad-nav.js?v=0.8.0';
+import {createPeerRoom} from './peer.js?v=0.8.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.8.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.8.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.0';
 
 const WARM=9,HEAL=10; // 門の篝火の暖かさが届く距離と、1秒に戻る体力
 const kinds=Object.keys(KINDS);
@@ -42,7 +42,7 @@ function nextVolume(button){const i=VOLUMES.findIndex(([id])=>id===readVolume())
 const title=()=>{location.href='index.html'},closePanel=()=>{$('panel').hidden=true;document.activeElement?.blur()};
 function pause(on){
  paused=on;if(!on){closePanel();return}
- panel(online?'メニュー（戦いは続いています）':'ひと休み',ranged?'鉄の弓':'鉄の大剣',[['続ける',()=>pause(false)],[volumeName(),nextVolume],...(authority?[['最初からやり直す',again]]:[]),['タイトルへ',title]]);
+ panel(online?'メニュー（戦いは続いています）':'ひと休み',weapon.name,[['続ける',()=>pause(false)],[volumeName(),nextVolume],...(authority?[['最初からやり直す',again]]:[]),['タイトルへ',title]]);
 }
 function again(){paused=ended=false;closePanel();resetDefense();newRound();beginHunter();build=null}
 function finish(won){
@@ -126,16 +126,22 @@ export function step(dt){
  // コントローラーのボタンだけでは、ブラウザーが音を出させてくれない
  const mute=!silent()||device!=='pad'||readVolume()==='0'||!$('nopad').hidden;if($('soundhint').hidden!==mute)$('soundhint').hidden=mute;
 }
+// 槍の穂先の向き：突きはまっすぐ前（上段は少し上）、なぎ払いは右から左へ
+function lanceAim(){
+ const c=HC[H.act];if(weapon.type!=='lance'||!c?.hit||!H.act.startsWith('atk')||H.t>c.hit[1]+.12)return null;
+ if(c.id!=='sweep')return {yaw:H.yaw,pitch:c.id[0]==='u'?.22:-.06};
+ const u=clamp((H.t-c.hit[0]+.08)/(c.hit[1]-c.hit[0]+.1),0,1);return {yaw:H.yaw-1.2+2.4*u*u*(3-2*u),pitch:-.08};
+}
 function poseHunter(dt){
  H.o.position.set(H.x,0,H.z);H.o.rotation.y=H.yaw;applyPose(H,H.pose);H.body.quaternion.identity();
  const authored=H.motionPlayer.apply(H,I,H.motionAssets,HC,dt);
  H.clothes.update(dt,{speed:H.spd,yaw:H.yaw,lift:H.body.position.y,attack:H.act==='loco'?0:1},H.o.position.distanceTo(cam.position));
- H.o.updateMatrixWorld(true);alignGrip(H,weapon,authored,dt);poseGear(H,H.inHand,bowLoose());H.o.updateMatrixWorld(true);
+ H.o.updateMatrixWorld(true);alignGrip(H,weapon,authored,dt,lanceAim());poseGear(H,H.inHand,bowLoose());H.o.updateMatrixWorld(true);
  if(!authored&&weapon.type==='greatsword'&&H.inHand&&!['cover','down'].includes(H.act)&&!H.dead){ // 左手で柄を握る
   ik2(H.J.uArmL,H.J.fArmL,H.la,H.lf,H.sword.localToWorld(V(0,0,-.2)),H.J.chest.localToWorld(V(.6,-.5,-.25)));H.J.handL.quaternion.identity();H.J.handL.updateMatrixWorld(true);
  }
- // ため終わったら、刃の光を消す
- if(HC[H.act]?.hold===undefined){H.charge=0;H.bladeMat.emissive.set(0)}
+ // ため終わったら刃の光を消す。気刃斬り・鬼人化・見切りの間は光らせる
+ if(HC[H.act]?.hold===undefined){H.charge=0;H.bladeMat.emissive.set(HC[H.act]?.glow?0x902018:H.demon?0x401010:H.perfectTime>0?0x403010:0)}
 }
 function announce(from){
  if(def.phase==='wave'){

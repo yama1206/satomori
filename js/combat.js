@@ -1,11 +1,11 @@
 // 狩人の攻撃の当たり：剣・矢・弓の狙い
-import {T,V,rnd,clamp} from './kit.js?v=0.7.0';
-import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.7.0';
-import {HC} from './clips.js?v=0.7.0';
-import {mDamage} from './boss.js?v=0.7.0';
-import {MOBS} from './defense.js?v=0.7.0';
-import {sfx} from './sound.js?v=0.7.0';
-import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.7.0';
+import {T,V,rnd,clamp,wrapA} from './kit.js?v=0.8.0';
+import {H,M,view,scene,weapon,weaponType,ranged} from './state.js?v=0.8.0';
+import {HC} from './clips.js?v=0.8.0';
+import {mDamage} from './boss.js?v=0.8.0';
+import {MOBS} from './defense.js?v=0.8.0';
+import {sfx} from './sound.js?v=0.8.0';
+import {shake,sparks,dmgNum,bolt} from './fx.js?v=0.8.0';
 
 // 大型獣の当たり判定（体の球）
 function MHBf(){return [['head',null,V(0,0,M.headZ),M.bodyR*0.75],['neck',null,V(0,0,0.4),M.bodyR*0.7],['body',null,V(0,0.2,M.FZ-M.midZ),M.bodyR],['body',null,V(0,0,0),M.bodyR*1.05],['body',null,V(0,0,M.HZ-M.midZ),M.bodyR],['leg','fLL',V(0,-0.3,0),0.5],['leg','fLR',V(0,-0.3,0),0.5],['leg','bLL',V(0,-0.3,0),0.5],['leg','bLR',V(0,-0.3,0),0.5]]}
@@ -20,14 +20,16 @@ const arrowGeometry=new T.ConeGeometry(.04,.37,5).rotateX(Math.PI/2);
 // 1振りで、同じ相手には1回だけ当たる（大型獣は、どの部位でも1匹と数える）
 const targetOf=part=>part.startsWith('mob:')?part:'boss';
 // 当たった瞬間：ダメージ・ヒットストップ・火花・数字
-function dealWeaponHit(part,point,base,level,stop){
+function dealWeaponHit(part,point,base,level,stop,flinch=true){
  const weak=part==='head',cur=HC[H.act],mob=part.startsWith('mob:'),critical=Math.random()*100<weapon.crit+H.buffs.crit;
- const damage=Math.round(base*(H.countered?1.5:1)*(1+weapon.attack/100)*(1+H.buffs.attack)*(weak?1.3:part==='leg'?.85:1)*(critical?1.4:1)*rnd(.95,1.05));
+ const momentum=(H.demon?1.2:1)*(1+(weaponType.flow?.pct||0)*H.flow/100)*(H.perfectTime>0?1+weaponType.perfect.atkUp:1);
+ const damage=Math.round(base*momentum*(H.countered?1.5:1)*(1+weapon.attack/100)*(1+H.buffs.attack)*(weak?1.3:part==='leg'?.85:1)*(critical?1.4:1)*rnd(.95,1.05));
  let shown=damage,guarded=false;
- if(mob){const hit=MOBS.strike(MOBS.byPart(part),damage,H);if(!hit)return;shown=hit.dmg;guarded=hit.guarded}
- else{if(weak&&cur?.stun)M.headDmg+=cur.stun;mDamage(damage,part)}
- if(H.buffs.leech&&!H.dead)H.hp=Math.min(H.maxHp,H.hp+H.buffs.leech);
- if(H.buffs.storm&&level>=2)storm(point,damage*.35*H.buffs.storm,part);
+ if(mob){const hit=MOBS.strike(MOBS.byPart(part),damage,H,flinch);if(!hit)return;shown=hit.dmg;guarded=hit.guarded}
+ else{mDamage(damage,part,weak?(cur?.stun||0)+(weaponType.stun||0)*(1+level):0)}
+ if(weaponType.flow){H.flow=Math.min(H.flow+1,weaponType.flow.max);H.flowTime=weaponType.flow.keep}
+ if(H.buffs.leech&&!H.dead)H.hp=Math.min(H.maxHp,H.hp+H.buffs.leech*(weaponType.leech||1));
+ if(H.buffs.storm&&(level>=2||H.struck.size===1&&weaponType.storm?.moves.includes(cur?.id)))storm(point,damage*.35*H.buffs.storm,part);
  view.hitStop=Math.max(view.hitStop,(stop[0]+stop[1]*level)*(mob?.5:1));
  shake((mob?.04:.08)+(mob?.03:.06)*level);sparks(point,(mob?5:8)+level*3,weak||critical);dmgNum(point,shown,weak||critical);sfx(guarded?'guard':level>=2?'hitBig':ranged?'arrowHit':'hit',{at:point});
 }
@@ -66,12 +68,24 @@ export function checkSwordHit(){
  if(!w||!H.inHand||H.t<w[0]||H.t>w[1])return;
  if(ranged){if(!H.hitDone)shootArrow(c);return}
  const spheres=hitSpheres(),level=c.hold!==undefined?H.charge:0;
+ if(weaponType.swing){swingHit(c,spheres,level);return}
  for(let z=.3;z<=1.75;z+=.18){
   const p=H.sword.localToWorld(V(0,0,z)),old=H.prevTip?.[Math.round(z*10)],middle=old?.clone().lerp(p,.5);
   for(const [part,center,r] of spheres){
    if(H.struck.has(targetOf(part))||!(p.distanceTo(center)<r||middle?.distanceTo(center)<r))continue;
    H.struck.add(targetOf(part));dealWeaponHit(part,p,c.dmg[Math.min(level,c.dmg.length-1)],level,c.stop);
   }
+ }
+}
+// 大剣と弓のほかの武器：狩人の前の扇の中にいる相手へ。技の reach と arc は、届く長さと幅の倍率
+function swingHit(c,spheres,level){
+ const {swing,charge}=weaponType,reach=swing.reach*(c.reach||1),half=Math.min(Math.PI,swing.arc/2*(c.arc||1)),scale=level?charge.mult[Math.min(level,charge.mult.length)-1]:1;
+ const near=spheres.map(([part,p,r])=>{const x=p.x-H.x,z=p.z-H.z;return {part,p,r,x,z,d:Math.hypot(x,z)}}).sort((a,b)=>a.d-b.d);
+ for(const {part,p,r,x,z,d} of near){
+  if(H.struck.has(targetOf(part))||d>reach+r*.55||Math.abs(p.y-1.1)>r+1)continue;
+  // 体が大きい相手や近い相手は、端がかかれば当たる
+  if(Math.abs(wrapA(Math.atan2(x,z)-H.yaw))>half+Math.asin(Math.min(1,r*.7/Math.max(d,.01))))continue;
+  const first=!H.struck.size;H.struck.add(targetOf(part));dealWeaponHit(part,p,c.dmg[0]*scale*(first?1:swing.many),level,c.stop,first||Boolean(swing.heavy));
  }
 }
 // 弦から手が離れている時：矢を放った後

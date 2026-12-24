@@ -1,11 +1,11 @@
 // 四つ足の大型獣の体（GLBの形を骨組みに付ける）と動き。狩場の大型獣は stages.js で決まる
-import {T,V,P,clamp,toon,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.7.0';
-import {M} from './state.js?v=0.7.0';
-import {boss,stage} from './stages.js?v=0.7.0';
-import {MOVES} from './boss-moves.js?v=0.7.0';
-import {hinge as crocHinge,separateCrocJaw} from './croc-jaw.js?v=0.7.0';
-import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.7.0';
-const QV='?v=0.7.0';
+import {T,V,P,clamp,toon,gtex,olMat,SPH,joint,clip} from './kit.js?v=0.8.0';
+import {M} from './state.js?v=0.8.0';
+import {boss,stage} from './stages.js?v=0.8.0';
+import {MOVES} from './boss-moves.js?v=0.8.0';
+import {hinge as crocHinge,separateCrocJaw} from './croc-jaw.js?v=0.8.0';
+import {MOUTHS,openMouth,gripSkin,insideMesh,hingeOf} from './boss-mouth.js?v=0.8.0';
+const QV='?v=0.8.0';
 function loadImg(src){return new Promise((ok,ng)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);ok({w:im.width,h:im.height,d:g.getImageData(0,0,im.width,im.height).data})};im.onerror=ng;im.src=src})}
 function imgBox(I){let x0=I.w,x1=0,y0=I.h,y1=0;for(let y=0;y<I.h;y+=2)for(let x=0;x<I.w;x+=2){const i=(y*I.w+x)*4;if(Math.min(I.d[i],I.d[i+1],I.d[i+2])<235){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}return{x0,x1,y0,y1}}
 // 絵をそのまま貼る（頂点の色ではなく、画素の細かさで投影する）。texB が無いときは texF だけ

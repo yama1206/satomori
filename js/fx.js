@@ -1,9 +1,9 @@
 // 演出：粒・輪・剣の軌跡・ダメージの数字
-import {T,V,rnd,gtex} from './kit.js?v=0.7.0';
-import {H,view,scene,$} from './state.js?v=0.7.0';
-import {HC} from './clips.js?v=0.7.0';
-import {sfx} from './sound.js?v=0.7.0';
-import {onScreen} from './stage.js?v=0.7.0';
+import {T,V,rnd,gtex} from './kit.js?v=0.8.0';
+import {H,view,scene,$} from './state.js?v=0.8.0';
+import {HC} from './clips.js?v=0.8.0';
+import {sfx} from './sound.js?v=0.8.0';
+import {onScreen} from './stage.js?v=0.8.0';
 export const shake=a=>{view.shake=Math.max(view.shake,a)};
 // ---------- 演出（粒・輪・剣の軌跡） ----------
 const FX=[];const fxGeoS=new T.SphereGeometry(1,8,6),ringG=new T.RingGeometry(0.85,1,48).rotateX(-Math.PI/2),roarG=new T.SphereGeometry(1,24,16);
@@ -20,9 +20,11 @@ export function updFx(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;
 // 剣の軌跡
 let trailMesh;export function initTrail(){const g=new T.BufferGeometry(),N=12;g.setAttribute('position',new T.BufferAttribute(new Float32Array(N*2*3),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(N*2*4),4));
  const idx=[];for(let i=0;i<N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(idx);
- trailMesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false}));trailMesh.frustumCulled=false;scene.add(trailMesh);H.trail=[];H.trailN=N}
+ trailMesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false}));trailMesh.frustumCulled=false;scene.add(trailMesh);H.trail=[];H.trailN=N;
+ // 軌跡の先は刃の先に合わせる（大剣は1.75）
+ const blade=H.sword.getObjectByName('blade');blade?.geometry.computeBoundingBox();H.tip=Math.min(1.75,blade?.geometry.boundingBox.max.z||1.75)}
 export function updTrail(){const c=HC[H.act],on=c&&c.hit&&H.inHand&&H.t>=c.hit[0]-0.06&&H.t<=c.hit[1]+0.08&&!(c.hold!==undefined&&H.t<=c.hold+0.001&&!H.released&&H.chargeT>0);
- if(on){H.trail.unshift([H.sword.localToWorld(V(0,0,0.45)),H.sword.localToWorld(V(0,-0.05,1.75))]);if(H.trail.length>H.trailN)H.trail.length=H.trailN}else if(H.trail.length)H.trail.pop();
+ if(on){H.trail.unshift([H.sword.localToWorld(V(0,0,H.tip*.26)),H.sword.localToWorld(V(0,-0.05,H.tip))]);if(H.trail.length>H.trailN)H.trail.length=H.trailN}else if(H.trail.length)H.trail.pop();
  const pa=trailMesh.geometry.attributes.position,ca=trailMesh.geometry.attributes.color,N=H.trailN,lv=Math.min(3,HC[H.act]?.hold!==undefined?H.charge:0),col=[[1,1,1],[1,0.95,0.6],[1,0.75,0.35],[1,0.45,0.3]][lv];
  for(let i=0;i<N;i++){const e=H.trail[Math.min(i,H.trail.length-1)];for(let k=0;k<2;k++){const p=e?e[k]:V(0,-99,0);pa.setXYZ(i*2+k,p.x,p.y,p.z);const a=e&&i<H.trail.length?(1-i/N)*(k?0.75:0.15):0;ca.setXYZW(i*2+k,col[0],col[1],col[2],a)}}
  pa.needsUpdate=true;ca.needsUpdate=true}
