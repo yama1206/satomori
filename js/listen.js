@@ -7,7 +7,7 @@ import {snapshot} from './battle.js?v=0.8.0';
 import {FIELD} from './stage.js?v=0.8.0';
 import {ear,hum,sfx} from './sound.js?v=0.8.0';
 
-const VOICE={slime:'slime',field_rat:'rat',wild_boar:'boar',forest_wolf:'wolf',beetle:'beetle',worker_bee:'bee'};
+const VOICE={slime:'slime',field_rat:'rat',wild_boar:'boar',forest_wolf:'wolf',beetle:'beetle',worker_bee:'bee',poison_frog:'frog',leech:'leech',spore_mushroom:'shroom'};
 const crossed=(from,to,shift)=>Math.floor(to-shift)>Math.floor(from-shift);
 const mobs=new WeakMap(),works=new WeakMap(),boss={act:'',t:0,ph:0,dead:true,calm:3};
 let claws='',stride=0,core=CORE_MAX,second=0,alarm=0;
@@ -26,6 +26,7 @@ function beasts(){
    if(m.hp<was.hp)sfx(voice+'Hurt',{at});
    if(m.state!==was.state){was.slam=false;if(m.state==='wind'||m.state==='dash')sfx(voice,{at,gain:m.state==='dash'?1.3:1})}
    if(m.state==='strike'&&m.d.ai==='hop'&&m.t>=.5&&!was.slam){was.slam=true;sfx('slimeSlam',{at})}
+   if(m.state==='strike'&&m.d.ai==='spore'&&!was.slam){was.slam=true;sfx('spore',{at})}
    if(m.d.ai==='hop'&&m.moving){const hop=m.idle*6/Math.PI;if(crossed(was.hop,hop,0))sfx('slime',{at,gain:.45,rate:.9});was.hop=hop}
   }
   Object.assign(was,{state:m.state,hp:m.hp,dead:m.dead});
@@ -41,6 +42,7 @@ function cues(act){
  if(act==='butt')return [[.5,'swingBig',1.1,.75]];
  if(act==='flinch')return [[0,'bullHurt']];
  if(act==='die')return [[0,'bullDie']];
+ if(c.hit)return [[.05,'growl',.8],[c.hit[0],'swingBig',1.1,.75]];
  if(c.impact)return [[.05,'growl',.8],act==='leapSlam'||act==='shockFan'?[c.impact,'stomp']:[c.impact,'swingBig',1.1,.75]];
  return [];
 }

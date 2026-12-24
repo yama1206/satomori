@@ -1,6 +1,7 @@
 """効果音を作る：CC0 の素材（snd/SOURCES.md）を重ね、高さ・長さ・大きさをそろえて snd/*.mp3 に書き出す。
 
 使い方：python tools/build-sounds.py 素材のフォルダー   （numpy と ffmpeg が要る。素材は配布元の zip をほどいた物）
+沼の獣の音は計算だけで作るので、python tools/build-sounds.py --swamp で、素材がなくても作り直せる。
 """
 import subprocess, sys
 from pathlib import Path
@@ -50,6 +51,33 @@ def save(name, x, loud=.2, kbps=80, once=True):
 R = read
 def several(name, items, **kw):
     for i, x in enumerate(items): save(f'{name}{i+1}', x, **kw)
+
+# ---------- 沼の獣（計算だけで作る） ----------
+def swamp():
+    wet = np.random.default_rng(11)
+    def hiss(seconds, low, high): return band(wet.normal(size=int(seconds*SR)), low, high)
+    def shape(n, peak=.2): t = np.linspace(0, 1, n); return np.minimum(t/peak, 1)*np.clip((1-t)/(1-peak), 0, 1)**1.3
+    def croak(pitch, seconds, rate, bend=0): # 蛙：のどの低い声を、こまかく区切る
+        t = np.arange(int(seconds*SR))/SR; f = pitch*(1+bend*t/seconds); p = 2*np.pi*np.cumsum(f)/SR
+        voice = sum(np.sin(p*k)*np.exp(-((k*pitch-620)/520)**2) for k in range(1, 16)); pulse = np.maximum(0, np.sin(2*np.pi*rate*t))**1.5
+        x = voice*(.12+pulse)*shape(len(t), .12); return x/np.abs(x).max()
+    def squelch(seconds, f0, f1, bubbles=5): # ぬめり：しめった雑音と、上がる泡
+        n = int(seconds*SR); x = hiss(seconds, 250, 1500)*shape(n, .3)*(.6+.4*np.sin(2*np.pi*27*np.arange(n)/SR)); x /= np.abs(x).max(); layers = [(x, .55, 0)]
+        for i in range(bubbles):
+            m = int(.07*SR); t = np.arange(m)/m; f = (f0+(f1-f0)*wet.random())*(1+.9*t)
+            layers.append((np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*t)**2, .7, seconds*.85*i/bubbles))
+        return mix(*layers)
+    def puff(seconds, low, high): x = hiss(seconds, low, high)*shape(int(seconds*SR), .08); return x/np.abs(x).max()
+    several('frog', [croak(118, .42, 24, .12), croak(104, .5, 20, .18)], loud=.16)
+    save('frogHurt', croak(190, .18, 30, -.3), loud=.12)
+    save('frogDie', mix((croak(128, .62, 17, -.45), 1, 0), (squelch(.3, 260, 520, 3), .6, .35)), loud=.16)
+    several('leech', [squelch(.34, 260, 620), squelch(.4, 220, 540, 6)], loud=.12)
+    save('leechHurt', squelch(.18, 420, 800, 3), loud=.11)
+    save('leechDie', mix((squelch(.5, 180, 420, 7), 1, 0), (thump(130, 60, .2), .5, .05)), loud=.15)
+    save('shroom', mix((whoosh(.7, 160, 900, .85), 1, 0), (croak(70, .6, 11, .3), .35, .05)), loud=.12) # 息を吸ってふくらむ
+    save('shroomHurt', mix((thump(210, 110, .14), 1, 0), (puff(.16, 500, 2600), .5, 0)), loud=.12)
+    save('shroomDie', mix((thump(150, 55, .3), 1, 0), (puff(.7, 300, 2400), .7, .05)), loud=.16)
+    save('spore', mix((thump(180, 70, .22), .8, 0), (puff(.9, 350, 3400), 1, 0)), loud=.18)
 
 def main():
     for old in OUT.glob('*.mp3'): old.unlink()
@@ -131,4 +159,5 @@ def main():
     several('bee', [buzz(170, .5, .25), buzz(185, .42, .35)], loud=.09)
     save('beeHurt', buzz(230, .2, -.3), loud=.09)
     save('beeDie', buzz(210, .55, -.6), loud=.1)
-main()
+    swamp()
+swamp() if sys.argv[1] == '--swamp' else main()

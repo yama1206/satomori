@@ -51,18 +51,20 @@ function goal(m){
  return next?{x:next.x+m.side,z:next.z+m.side,way:true}:{...core,way:core.dist>8};
 }
 const victims=m=>[...hunters(),corePoint(m),...WORKS.list.filter(s=>s.kind!=='trap').map(s=>WORKS.nearest(s,m))];
+// 戻り値：狩人に当たったか
 function hurt(power,kind,fx,fz,p){
  const damage=power*level.atk;
  if(p.id==='core')hurtCore(damage);
  else if(p.work)WORKS.damage(p.work,damage);
- else if(p.id===transport.id)hDamage(damage,kind,fx,fz);
- else transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});
+ else if(p.id===transport.id)return hDamage(damage,kind,fx,fz);
+ else{transport.send({type:'mob-hit',to:p.id,damage,kind,fx,fz});return true} // よけたかは、仲間の画面で決まる
+ return false;
 }
 function hurtCore(damage){if(def.phase!=='wave')return;def.core=Math.max(0,def.core-damage);GATE.hit()}
 
 // 櫓と罠がねらう相手
 function beasts(){
- const out=MOBS.list.filter(m=>!m.dead).map(m=>({x:m.x,z:m.z,r:m.d.r*m.scale,fly:Boolean(m.d.fly),hit:n=>MOBS.strike(m,n,null,false)}));
+ const out=MOBS.list.filter(m=>!m.dead).map(m=>({x:m.x,z:m.z,r:m.d.r*m.scale,fly:Boolean(m.d.fly)||MOBS.leaping(m),hit:n=>MOBS.strike(m,n,null,false)}));
  if(!M.dead)out.push({x:M.x,z:M.z,r:M.bodyR*1.3,hit:n=>mDamage(n,'body')});
  return out;
 }

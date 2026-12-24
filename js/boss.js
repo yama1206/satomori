@@ -2,7 +2,7 @@
 import {T,V,P,rnd,clamp,wrapA,EASE,sample,setAct,blendOut} from './kit.js?v=0.8.0';
 import {M,ranged} from './state.js?v=0.8.0';
 import {MB,MCL,mkBullClips,bullGait,buildSkinnedBull} from './bull.js?v=0.8.0';
-import {chooseMove,moveOf,planMove,placeAt,gallopAt} from './boss-moves.js?v=0.8.0';
+import {chooseMove,moveOf,planMove,placeAt,rollAt,gallopAt} from './boss-moves.js?v=0.8.0';
 import {bossAttackPlan,isBossAttack} from './boss-attacks.js?v=0.8.0';
 import {hold} from './arena.js?v=0.8.0';
 import {shake,ring,dust} from './fx.js?v=0.8.0';
@@ -117,6 +117,8 @@ export function mUpdate(dt){
   if(M.t>=c.dur)mIdle(0.7);break}
  case 'butt':{if(M.t<0.4)turnTo(toP,2.0);sample(c,M.t,M.tmp);moveClip(M,c,dt*s);if(!M.ev.w&&M.t>0.5)M.ev.w=1
   if(M.t>=c.dur)mIdle(0.5);break}
+ case 'crocBite':
+ case 'crocSweep':{const bite=M.act==='crocBite';if(bite&&M.t<.43)turnTo(toP,1.3);sample(c,M.t,M.tmp);moveClip(M,c,dt*s);if(M.t>=c.dur)mIdle(bite?.52:.66);break}
  default:moveStep(c,dt*s);break;
  case 'flinch':{sample(c,M.t,M.tmp);if(M.t>=c.dur)mIdle(0.2);break}
  }
@@ -131,6 +133,12 @@ function moveStep(c,dt){
  }else sample(c,M.t,M.tmp);
  if(attack?.attackId===move.id)Object.assign(M,placeAt(attack,move,M.t));
  if(M.t>=move.dur){M.yaw=wrapA(M.yaw);mIdle(.55)}
+}
+// 転がる攻撃：体の真ん中を軸に横回転させる（見た目だけ。仲間の画面でも同じ）
+export function rollBoss(){
+ const angle=M.dead?0:rollAt(moveOf(stage.boss,M.act),M.t),h=.75,side=h*Math.sin(angle);
+ M.o.rotation.z=angle;if(!angle)return;
+ M.o.position.x+=Math.cos(M.yaw)*side;M.o.position.z-=Math.sin(M.yaw)*side;M.o.position.y+=h*(1-Math.cos(angle));
 }
 function mIdle(w){mStart('idle',0.3);M.wait=w*(M.rage?0.55:1)+rnd(0,0.4)}
 function moveClip(ch,c,dt){if(!c.move)return;const t0=ch.t-dt;for(const [a,b,dist] of c.move){const u0=clamp((t0-a)/(b-a),0,1),u1=clamp((ch.t-a)/(b-a),0,1),d=(EASE.sio(u1)-EASE.sio(u0))*dist;ch.x+=Math.sin(ch.yaw)*d;ch.z+=Math.cos(ch.yaw)*d}}

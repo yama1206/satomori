@@ -30,7 +30,7 @@ export function createMap(){
  const b=base.getContext('2d'),image=b.createImageData(cv.width,cv.height);
  for(let j=0;j<cv.height;j++)for(let i=0;i<cv.width;i++){
   const x=(i+.5)/K-size.x/2,z=(j+.5)/K-size.z/2,d=FIELD.land(x,z);
-  image.data.set(FIELD.stream(x,z)<FIELD.creekWide&&d<.6?[70,140,170,235]:d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
+  image.data.set(FIELD.stream(x,z)<FIELD.creekWide&&d<.6?[70,140,170,235]:FIELD.wet?.(x,z)?[52,84,92,235]:d<0?[22,26,18,140]:d<1.4?[40,44,28,255]:FIELD.trail(x,z)<2.6?[176,150,102,235]:[92,122,64,235],(j*cv.width+i)*4);
  }
  b.putImageData(image,0,0);
 }

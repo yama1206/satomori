@@ -7,7 +7,7 @@ import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.8.0';
 import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.8.0';
 import {loadBody} from './body.js?v=0.8.0';
 import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.8.0';
-import {loadBoss,mUpdate} from './boss.js?v=0.8.0';
+import {loadBoss,mUpdate,rollBoss} from './boss.js?v=0.8.0';
 import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.8.0';
 import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.8.0';
 import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.8.0';
@@ -116,7 +116,7 @@ export function step(dt){
  }
  WORKS.block(H,.35);hold(H,48,.5);
  poseHunter(slow);
- M.o.position.set(M.x,M.y,M.z);M.o.rotation.y=M.yaw;applyPose(M,M.pose);if(M.o.visible)M.mouth?.(M);M.o.updateMatrixWorld(true);
+ M.o.position.set(M.x,M.y,M.z);M.o.rotation.y=M.yaw;rollBoss();applyPose(M,M.pose);if(M.o.visible)M.mouth?.(M);M.o.updateMatrixWorld(true);
  if(!stop){checkSwordHit();updateShots(slow)}
  syncBattle(dt);
  updTrail();updFx(dt);updCam(dt,I.focus);updDmg(dt);
@@ -146,7 +146,7 @@ function poseHunter(dt){
 function announce(from){
  if(def.phase==='wave'){
   if(stage.waves[def.wave-1].boss){showMsg(boss.name+' 襲来','里の門を守れ');sfx('bossWave')}
-  else{showMsg('第'+def.wave+'波',waveLanes().length>2?'獣が3つの道から来る':'獣が森から来る');sfx('wave')}
+  else{showMsg('第'+def.wave+'波',waveLanes().length>2?'獣が3つの道から来る':`獣が${stage.from||'森'}から来る`);sfx('wave')}
  }else if(def.phase==='prep'&&from==='wave'){sfx('clear');showMsg('波を越えた','強化を1つ選べます')}
  else if(def.phase==='won'){sfx('win');finish(true)}
  else if(def.phase==='lost'){sfx('lose');finish(false)}
