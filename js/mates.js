@@ -1,10 +1,10 @@
 // 共に戦う仲間の姿：届いた支度と姿勢で動かす。見た目だけに使う
-import {T} from './kit.js?v=0.6.0';
-import {scene,cam} from './state.js?v=0.6.0';
-import {loadMate} from './body.js?v=0.6.0';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.6.0';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.6.0';
-import {showPose} from './party-look.js?v=0.6.0';
+import {T} from './kit.js?v=0.7.0';
+import {scene,cam} from './state.js?v=0.7.0';
+import {loadMate} from './body.js?v=0.7.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.7.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.7.0';
+import {showPose} from './party-look.js?v=0.7.0';
 
 const mates=new Map(),scratch=new T.Quaternion();
 async function dress(mate,id,look,key){

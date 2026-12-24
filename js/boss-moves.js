@@ -4,10 +4,12 @@
 // shape(c) が当たる場所（areas）と体の移動（path）を返す。area の from/until は beat からの秒。
 // keys は四つ足の骨の動き。
 
-import {keepPoint} from './arena.js?v=0.6.0';
+import {keepPoint} from './arena.js?v=0.7.0';
 
 const X = v => [v, 0, 0];
 const legs = (f, fl, b, bl) => ({fUL:X(f), fUR:X(f), fLL:X(fl), fLR:X(fl), bUL:X(b), bUR:X(b), bLL:X(bl), bLR:X(bl)});
+const REAR = {neck:X(-.35), head:X(.15), jaw:X(.45), ...legs(-.9, 1.25, .6, -.1), tail1:X(-.3), _r:[0, 0, -.6]};
+const INHALE = {neck:X(-.4), head:X(-.2), jaw:X(.2), _r:[.02, -.35, -.12]};
 const CROUCH = {neck:X(.2), ...legs(-.28, .42, .4, .3), _r:[-.25, 0, .03]};
 const LAND = {neck:X(.34), ...legs(.15, .12, .1, .15), _r:[-.2, 0, .06]};
 const AIR = (h, pitch = -.1) => ({...legs(-.6, .7, .6, -.1), tail1:X(-.2), _r:[h, 0, pitch]});
@@ -46,6 +48,11 @@ const rush = (points, times, radius) => c => {
 const shots = (offsets, radius, beat, gap, height) => c => ({areas:offsets.map(([side, ahead], i) => ({
   ...c.circle(c.near(side, ahead), radius, beat+gap*i, beat+gap*i+.2), shot:{...c.front(1.9), y:height, flight:.55}}))});
 const wave = (outer, t0, t1) => c => ({areas:[c.ring(c.here, 1.6, outer, .45, t0, t1)]});
+const dropOn = (a, b, radius, short = 0) => c => {
+  const to = c.beyond(c.target, -short);
+  return {path:[{a, b, x0:c.here.x, z0:c.here.z, ...c.end(to), ease:true}], areas:[c.circle(c.target, radius, b, b+.22)]};
+};
+const fan = (angles, length, radius, t0, t1) => c => ({areas:angles.map(a => c.lane(c.front(2, 0, a), c.front(length, 0, a), radius, t0, t1))});
 const through = (c, over) => c.beyond(c.target, over);
 
 // 横へ回り込んでから標的へ飛び込む
@@ -95,6 +102,36 @@ export const MOVES = {
     {id:'crossRush', label:'疾風の三連駆け', rage:true, near:5, far:20, w:5, ...front, damage:36, beat:.85, active:2.1, dur:3.7, fx:'rush', gallop:[[.85,1.3],[1.65,2.1],[2.5,2.95]],
       shape:rush(c => [through(c, 6), c.near(6,-3), c.near(-6,2)], [[.85,1.3],[1.65,2.1],[2.5,2.95]], 1.5),
       keys:[[0,{}],[.4,CROUCH,'out'],[.8,CROUCH],[2.95,LAND],[3.7,{}]]},
+  ],
+  swamp_croc:[
+    old('crocBite',0,8,4), old('crocSweep',0,7.5,7,behind),
+    {id:'doubleBite', label:'二連かみつき', near:0, far:9, w:3, ...front, damage:36, beat:.65, active:.75, dur:2, fx:'slash',
+      shape:c => ({path:[c.step(.52,.67,1.6), c.step(1.1,1.27,2)], areas:[c.circle(c.front(5),1.7,.65,.83), c.circle(c.front(7),1.9,1.22,1.4)]}), keys:bites([.65,1.22], 2)},
+    {id:'deathRoll', label:'回転かみつき', near:3, far:12, w:3, ...front, damage:45, beat:.9, active:.75, dur:2.4, fx:'mudrush', roll:[.85,1.65,2],
+      shape:c => {
+        const to = c.front(Math.min(11, c.d+2.5));
+        return {path:[{a:.9,b:1.65,x0:c.here.x,z0:c.here.z,...c.end(to)}], areas:[c.lane(c.front(2.6),c.beyond(to,2.6),1.7,.9,1.65)]};
+      },
+      keys:[[0,{}],[.5,GAPE,'out'],[.85,{...SNAP,...legs(.5,.2,.5,.2)},'in2'],[1.65,{...SNAP,...legs(.5,.2,.5,.2)}],[2.4,{}]]},
+    {id:'bellySlide', label:'腹すべり突進', near:8, far:26, w:4, ...front, damage:40, beat:1, active:.95, dur:2.8, fx:'mudrush',
+      shape:c => {
+        const to = c.front(Math.min(22, Math.max(12, c.d+5)));
+        return {path:[{a:1,b:1.95,x0:c.here.x,z0:c.here.z,...c.end(to)}], areas:[c.lane(c.here,to,2,1,1.95)]};
+      },
+      keys:[[0,{}],[.5,{...CROUCH,_r:[-.1,-.5,0]},'out'],[.95,{...CROUCH,jaw:X(.3),_r:[-.1,-.6,0]}],[1.1,{...legs(.9,.1,.9,.1),jaw:X(.15),_r:[-.16,.2,0]},'in2'],
+        [1.95,{...legs(.9,.1,.9,.1),jaw:X(.15),_r:[-.16,.1,0]}],[2.8,{}]]},
+    {id:'tailSlam', label:'尻尾たたきつけ', near:0, far:8, w:6, ...behind, damage:42, beat:.95, active:.24, dur:1.9, fx:'quake',
+      shape:c => ({areas:[c.lane(c.front(-3),c.front(-5.6),1.6,.95,1.19)]}),
+      keys:[[0,{}],[.65,{neck:X(.2),tail1:X(.95),tail2:X(.5),_r:[-.05,0,.05]},'out'],[.8,{neck:X(.2),tail1:X(1.05),tail2:X(.6),_r:[-.05,0,.05]}],
+        [.95,{tail1:X(-.06),_r:[.05,0,0]},'in2'],[1.3,{tail1:X(-.04)}],[1.9,{}]]},
+    {id:'tailCyclone', label:'尻尾大回転', near:0, far:7, w:3, ...around, damage:38, beat:.75, active:.6, dur:2, fx:'mudrush', spin:[.65,1.35,1],
+      shape:c => ({areas:[c.circle(c.here,5.4,.75,1.35)]}), keys:[[0,{}],[.55,COIL,'out'],[.8,WHIRL],[1.35,WHIRL],[2,{}]]},
+    {id:'waterJet', label:'水鉄砲', near:6, far:22, w:4, ...front, damage:34, beat:1, active:.6, dur:2.2, fx:'water',
+      shape:c => ({areas:[c.lane(c.front(2.8),c.front(21),1.1,1,1.6)]}), keys:hold(INHALE, .7, {neck:X(-.22), jaw:X(.55), _r:[0,.2,-.04]}, .97, 1.65, 2.2)},
+    {id:'leapBite', label:'飛びかかり', near:5, far:13, w:3, ...front, damage:42, beat:1.15, active:.24, dur:2.2, fx:'quake', shape:dropOn(.6,1.15,2.6,2.6),
+      keys:[[0,{}],[.5,CROUCH,'out'],[.85,{...AIR(1.2,-.12),jaw:X(.9),neck:X(-.2)},'out'],[1.15,{...LAND,jaw:X(.02)},'in2'],[1.5,LAND],[2.2,{}]]},
+    {id:'mudWave', label:'泥の大波', rage:true, near:4, far:20, w:5, ...front, damage:38, beat:1.2, active:1.1, dur:2.8, fx:'mudwave',
+      shape:fan([-.5,0,.5], 19, 1.75, 1.2, 2.3), keys:[[0,{}],[.6,{...REAR,tail1:X(.55)},'out'],[1.0,{...REAR,tail1:X(.55)}],[1.2,LAND,'in2'],[1.9,LAND],[2.8,{}]]},
   ],
 };
 

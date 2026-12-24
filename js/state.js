@@ -1,9 +1,9 @@
 // 画面全体で使う物：選んだ支度、狩人(H)、大型獣(M)、カメラの向き、場面
-import {T} from './kit.js?v=0.6.0';
-import {readLoadout} from './loadout.js?v=0.6.0';
-import {weaponMoves} from '../lib/jsm/hunter/hunter-moves.js?v=0.6.0';
+import {T} from './kit.js?v=0.7.0';
+import {readLoadout} from './loadout.js?v=0.7.0';
+import {weaponMoves} from '../lib/jsm/hunter/hunter-moves.js?v=0.7.0';
 
-export const VERSION='0.6.0';
+export const VERSION='0.7.0';
 export const $=id=>document.getElementById(id);
 export const params=new URLSearchParams(location.search);
 export const mode=params.get('mode')||'solo',online=mode!=='solo';

@@ -1,10 +1,10 @@
 // ===== 小型獣：道をたどって里の門へ向かい、近くの狩人や設置物を襲う =====
 // ホストだけが考えて動かし、仲間の画面は送られた様子をなぞる。獣は自然の生き物なので、飾りや防具は付けない。
-import {createSlimes} from './slime.js?v=0.6.0';
-import {createBeasts} from './mob-beasts.js?v=0.6.0';
-import {hold} from './arena.js?v=0.6.0';
+import {createSlimes} from './slime.js?v=0.7.0';
+import {createBeasts} from './mob-beasts.js?v=0.7.0';
+import {hold} from './arena.js?v=0.7.0';
 
-export const MOB_NAMES = {slime:'スライム', field_rat:'ネズミ', wild_boar:'猪', forest_wolf:'森狼', beetle:'甲虫', worker_bee:'働き蜂'};
+export const MOB_NAMES = {slime:'スライム', field_rat:'ネズミ', wild_boar:'猪', forest_wolf:'森狼', beetle:'甲虫', worker_bee:'働き蜂', leech:'大ヒル', poison_frog:'毒ガエル', spore_mushroom:'胞子キノコ'};
 export const MOB_DEFS = {
   slime:     {hp:230, atk:21, def:0, look:'slime', ai:'hop',   spd:3.0, r:.55, h:.9,  slam:1.9, wind:.8, wood:4},
   field_rat: {hp:80,  atk:10, def:0, look:'rat',   ai:'melee', spd:4.4, r:.32, h:.45, reach:.85, wind:.32, wood:2},
@@ -13,6 +13,10 @@ export const MOB_DEFS = {
   forest_wolf: {hp:170, atk:18, def:0, look:'wolf',   ai:'dash',  spd:4.8, r:.55, h:1.05, dash:14, reach:1.3, wind:.6, wood:5},
   beetle:      {hp:330, atk:22, def:5, look:'beetle', ai:'melee', spd:2.2, r:.7,  h:.85, reach:1.45, wind:.7, guard:true, heavy:true, wood:9},
   worker_bee:  {hp:120, atk:14, def:0, look:'bee',    ai:'dash',  spd:4.4, r:.42, h:.8,  dash:12, reach:1.3, wind:.65, fly:1.05, wood:4},
+  // 沼の獣。leap：跳んでいる間は柵を越え、罠を踏まない　drain：狩人にかみつくと傷がいえる　cloud：まわり全部に効く胞子の広さ
+  leech:          {hp:120, atk:13, def:0, look:'leech',  ai:'melee', spd:3.3, r:.42, h:.45, reach:1.15, wind:.55, drain:30, wood:3},
+  poison_frog:    {hp:160, atk:17, def:0, look:'frog',   ai:'dash',  spd:3.8, r:.5,  h:.8,  dash:11, reach:1.3, wind:.7, leap:true, wood:5},
+  spore_mushroom: {hp:320, atk:22, def:2, look:'shroom', ai:'spore', spd:2.1, r:.55, h:1.25, cloud:3, wind:1.1, heavy:true, wood:9},
 };
 const MIN_ATTACK_GAP = 3;
 
@@ -58,7 +62,9 @@ export function createMobs(ctx) {
 
   // ---------- 攻撃 ----------
   function hurtAll(m, dmg, kind, inside) {
-    for (const p of ctx.victims(m)) if (!p.dead && inside(p)) ctx.hurt(dmg, kind, p.x-m.x, p.z-m.z, p);
+    let bled = false; // 狩人に当たったか
+    for (const p of ctx.victims(m)) if (!p.dead && inside(p) && ctx.hurt(dmg, kind, p.x-m.x, p.z-m.z, p)) bled = true;
+    return bled;
   }
   function inFront(m, p) {
     const dx = p.x-m.x, dz = p.z-m.z, d = Math.hypot(dx, dz);
@@ -92,18 +98,21 @@ export function createMobs(ctx) {
         // 飛ぶ獣は、次の攻撃まで相手のまわりを回る
         if (d.fly && m.cd > 0 && dist < 5.5) { walk(d.spd*.5, face+(m.side < 0 ? -1 : 1)*(dist < 3.4 ? 2.1 : 1.35)); return; }
         if (d.ai === 'dash') {
+          if (d.leap && goal.work?.kind === 'fence' && m.cd <= 0 && aligned) { begin(m, 'wind'); m.dashMode = true; return; } // 柵は跳び越える
           if (dist > 3.2 && dist < 11 && m.cd <= 0 && aligned) { begin(m, 'wind'); m.dashMode = true; }
           else if (dist < 1.6 && m.cd <= 0 && aligned) { begin(m, 'wind'); m.dashMode = false; }
           else if (dist > 1.2) walk(d.spd*(dist > 11 ? 1 : .6));
           return;
         }
         if (d.ai === 'hop') { if (dist < 3.4 && m.cd <= 0) begin(m, 'wind'); else if (dist > .9) walk(d.spd); return; }
+        if (d.ai === 'spore') { if (dist < d.cloud*.75 && m.cd <= 0) begin(m, 'wind'); else if (dist > 1) walk(d.spd); return; }
         if (dist < d.reach*m.scale+.25 && m.cd <= 0 && aligned) begin(m, 'wind');
         else if (dist > d.reach*m.scale*.7) walk(d.spd);
         return;
       }
       case 'wind':
-        if (d.ai !== 'hop') turn(face, 2.2);
+        if (d.ai === 'spore') { if (!m.hitDone) { m.hitDone = true; m.mark = mark(m.x, m.z, d.cloud, d.wind+.1); } }
+        else if (d.ai !== 'hop') turn(face, 2.2);
         else if (!m.hitDone) { // 構えた最初の1回だけ、ねらう場所と予告を決める
           m.hitDone = true; m.tx = m.x+clamp(dx, -3, 3); m.tz = m.z+clamp(dz, -3, 3); m.mark = mark(m.tx, m.tz, d.slam*m.scale, d.wind+.55);
         }
@@ -112,11 +121,16 @@ export function createMobs(ctx) {
       case 'dash': {
         walk(d.dash, m.dashYaw);
         const near = p => Math.hypot(p.x-m.x, p.z-m.z) < (d.r+.55)*m.scale;
-        if (!m.hitDone && ctx.victims(m).some(p => !p.dead && near(p))) { m.hitDone = true; hurtAll(m, d.atk*1.25, 'down', near); }
-        if (m.t > .7) begin(m, 'recover');
+        if (!m.hitDone && ctx.victims(m).some(p => !p.dead && near(p))) { m.hitDone = true; hurtAll(m, d.atk*1.25, d.leap ? 'hit' : 'down', near); }
+        if (m.t > (d.leap ? .6 : .7)) { if (d.leap) ctx.dust(V(m.x, 0, m.z), 4, .5); begin(m, 'recover'); }
         return;
       }
       case 'strike':
+        if (d.ai === 'spore') {
+          if (!m.hitDone) { m.hitDone = true; spores(m); hurtAll(m, d.atk, 'hit', p => Math.hypot(p.x-m.x, p.z-m.z) < d.cloud+.3); }
+          if (m.t > .6) begin(m, 'recover');
+          return;
+        }
         if (d.ai === 'hop') {
           m.x += (m.tx-m.x)*Math.min(1, dt*7); m.z += (m.tz-m.z)*Math.min(1, dt*7);
           if (m.t >= .5 && !m.hitDone) { m.hitDone = true; land(m); ctx.shake(.08); hurtAll(m, d.atk, 'hit', p => Math.hypot(p.x-m.x, p.z-m.z) < d.slam*m.scale+.35); }
@@ -124,11 +138,14 @@ export function createMobs(ctx) {
           return;
         }
         if (m.t < .18) walk(2.4*m.scale); // かみつき・牙：前に少し踏みこむ
-        if (!m.hitDone && m.t > .08) { m.hitDone = true; hurtAll(m, d.atk, 'hit', p => inFront(m, p)); }
+        if (!m.hitDone && m.t > .08) { m.hitDone = true; if (hurtAll(m, d.atk, 'hit', p => inFront(m, p)) && d.drain) m.hp = Math.min(m.maxHp, m.hp+d.drain); }
         if (m.t > .45) begin(m, 'recover');
     }
   }
   function land(m) { ctx.dust(V(m.x, 0, m.z), 8, m.d.slam*.5); puff(m.x, .15, m.z, 0x8fe0ec, 6, .7); }
+
+  const spores = m => puff(m.x, .6, m.z, 0xc070b0, 16, 1.6);
+  const leaping = m => Boolean(m.d.leap && m.state === 'dash');
 
   // ---------- 1コマ ----------
   function update(dt, H) {
@@ -157,7 +174,7 @@ export function createMobs(ctx) {
         const dx = H.x-a.x, dz = H.z-a.z, d = Math.hypot(dx, dz), r = a.d.r*a.scale+.35;
         if (d < r && d > 1e-4) { H.x = a.x+dx/d*r; H.z = a.z+dz/d*r; }
       }
-      if (!a.d.fly) ctx.block(a, a.d.r*a.scale); hold(a, 46, a.d.r*a.scale); place(a);
+      if (!a.d.fly && !leaping(a)) ctx.block(a, a.d.r*a.scale); hold(a, 46, a.d.r*a.scale); place(a);
     }
     for (let i = marks.length-1; i >= 0; i--) {
       const k = marks[i]; k.t += dt;
@@ -212,6 +229,7 @@ export function createMobs(ctx) {
       if (state !== m.state || t < m.t-.25) {
         Object.assign(m, {state, t, hitDone:false});
         if (state === 'wind' && m.d.ai === 'hop') m.mark = mark(tx, tz, m.d.slam*m.scale, Math.max(.1, m.d.wind+.55-t));
+        if (state === 'wind' && m.d.ai === 'spore') m.mark = mark(x, z, m.d.cloud, Math.max(.1, m.d.wind+.1-t));
         if (state === 'hit' && m.mark) m.mark.life = 0;
       }
     }
@@ -222,8 +240,9 @@ export function createMobs(ctx) {
     const far = Math.hypot(m.net.x-m.x, m.net.z-m.z), k = far > 6 ? 1 : 1-Math.exp(-dt*(m.state === 'dash' ? 18 : 11));
     m.x += (m.net.x-m.x)*k; m.z += (m.net.z-m.z)*k; m.yaw += wrapA(m.net.yaw-m.yaw)*k;
     if (m.state === 'strike' && m.d.ai === 'hop' && !m.hitDone && m.t >= .5) { m.hitDone = true; land(m); }
+    if (m.state === 'strike' && m.d.ai === 'spore' && !m.hitDone) { m.hitDone = true; spores(m); }
   }
   const alive = () => list.filter(m => !m.dead).length;
   const load = ids => beasts.load(ids.map(id => MOB_DEFS[id].look).filter(look => look !== 'slime'));
-  return {list, load, spawn, clear, update, spheres, strike, byPart, byUid, alive, pack, unpack};
+  return {list, leaping, load, spawn, clear, update, spheres, strike, byPart, byUid, alive, pack, unpack};
 }
