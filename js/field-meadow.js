@@ -1,10 +1,10 @@
 // ===== 守りの場の景色（草原） =====
 // 形は field-map.js が決める。ここは、その形に地形と草木をかぶせる。絵と木は stage-meadow.js にある。
 import {buildSky, bushShape, farTree, foliageMaterial, growGrass, lightUp, loadTextures, merge, mix, natureMaterial, patchShaders,
-  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.8.1';
-import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.8.1';
-import {block, bonesGeometry, buildGround, fieldStage, finder} from './field-kit.js?v=0.8.1';
-import {createField} from './field-map.js?v=0.8.1';
+  rockGeometry, scatter, seeThrough, seeded, steepness, step, treePicture, useLift} from './stage-kit.js?v=0.9.0';
+import {BUSH, DIR, FIR, OAK, PICTURES, broadTree, firTree} from './stage-meadow.js?v=0.9.0';
+import {block, bonesGeometry, buildGround, fieldStage, finder} from './field-kit.js?v=0.9.0';
+import {createField} from './field-map.js?v=0.9.0';
 
 function shape(field) {
   const {land} = field;

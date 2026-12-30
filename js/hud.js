@@ -1,27 +1,28 @@
 // 画面の文字と小さな地図。守りの様子・設置・強化・結果を出す
-import {V} from './kit.js?v=0.8.1';
-import {H,M,$,mode,online,ranged,weapon,MOVESET} from './state.js?v=0.8.1';
-import {boss as beast,stage} from './stages.js?v=0.8.1';
-import {FIELD,onScreen} from './stage.js?v=0.8.1';
-import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.8.1';
-import {KINDS} from './structures.js?v=0.8.1';
-import {BOONS} from './boons.js?v=0.8.1';
-import {RESPAWN} from './hunter.js?v=0.8.1';
-import {device} from './input.js?v=0.8.1';
-import {padName} from './pad-nav.js?v=0.8.1';
-import {moveNames} from '../lib/jsm/hunter/hunter-moves.js?v=0.8.1';
-import {run} from './rounds.js?v=0.8.1';
-import {snapshot,transport} from './battle.js?v=0.8.1';
-import {COLORS} from './body.js?v=0.8.1';
+import {V} from './kit.js?v=0.9.0';
+import {H,M,$,mode,online,ranged,weapon,MOVESET} from './state.js?v=0.9.0';
+import {boss as beast,stage} from './stages.js?v=0.9.0';
+import {FIELD,onScreen} from './stage.js?v=0.9.0';
+import {CORE_MAX,MOBS,WORKS,def,forecast,waiting,waveLanes} from './defense.js?v=0.9.0';
+import {KINDS} from './structures.js?v=0.9.0';
+import {BOONS} from './boons.js?v=0.9.0';
+import {RESPAWN} from './hunter.js?v=0.9.0';
+import {device} from './input.js?v=0.9.0';
+import {pad as fingers} from './touch.js?v=0.9.0';
+import {padName} from './pad-nav.js?v=0.9.0';
+import {moveNames} from '../lib/jsm/hunter/hunter-moves.js?v=0.9.0';
+import {run} from './rounds.js?v=0.9.0';
+import {snapshot,transport} from './battle.js?v=0.9.0';
+import {COLORS} from './body.js?v=0.9.0';
 
 const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text},wide=(id,share)=>{$(id).style.width=Math.max(0,Math.min(1,share))*100+'%'},show=(id,on)=>{if($(id).hidden===on)$(id).hidden=!on};
-const pad=()=>device==='pad';
+const pad=()=>device==='pad',finger=()=>device==='touch';
 // 説明の文のボタン名（△など）を、つないでいるコントローラーの呼び名に替える
 const BUTTONS={'×':0,'○':1,'□':2,'△':3,L1:4,R1:5,L2:6,R2:7,R3:11};
 const named=text=>pad()?text.replace(/[×○□△]|[LR][123]/g,b=>padName(BUTTONS[b])):text;
 
 // ---------- 小さな地図 ----------
-let base,g,K,X,Y,wait=0;
+let base,g,K,X,Y,wait=0,opened=0; // opened：強化の3択が出た時（戦っていた指で、うっかり選ばないように）
 export function createMap(){
  put('bossname',beast.name);
  const cv=$('map'),size=FIELD.size;cv.width=420;cv.height=Math.round(420*size.z/size.x);
@@ -95,28 +96,28 @@ export function drawHud(dt,build){
  put('wave',`${last?'最後の波':'第'+def.wave+'波'}　${def.wave}／${stage.waves.length}`);
  if(def.phase==='prep'){
   const ready=def.ready.includes(transport.id),key=pad()?'十字↑':'Enter';
-  put('state',(waiting()?(mates>1?'全員の準備ができたら始まります':'仲間を待っています'):'次の波まで '+Math.max(0,Math.ceil(def.timer))+'秒')+(mates>1?`　準備 ${def.ready.length}／${mates}`:'')+`　${key} で${ready?'取り消し':'準備完了'}`);
+  put('state',(waiting()?(mates>1?'全員の準備ができたら始まります':'仲間を待っています'):'次の波まで '+Math.max(0,Math.ceil(def.timer))+'秒')+(mates>1?`　準備 ${def.ready.length}／${mates}`:'')+(finger()?'':`　${key} で${ready?'取り消し':'準備完了'}`));put('t-ready',ready?'準備を取り消す':'準備完了');
  }else put('state',def.phase==='wave'?'残りの獣 '+def.left:'');
  const next=def.phase==='prep'&&!run.choices;show('next',next);if(next)put('next','次に来る獣：'+(last?beast.name+'・':'')+forecast(mates));
  const boss=!M.dead;show('boss',boss);if(boss)wide('bossfill',M.hp/M.maxHp);
  // 設置
- show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　門の篝火のそばにいると体力が戻る'));
+ show('build',Boolean(build));show('buildhint',!build&&(def.phase==='prep'||def.phase==='wave')&&!run.choices);put('buildhint',finger()?(def.wave===1&&def.phase==='prep'?'左側をなぞると移動（大きく動かすと走る）、右側をなぞると見回す。「設置」で罠・櫓・柵を置く。門の篝火のそばでは体力が戻る':''):named((pad()?'L1':'B')+' で罠・櫓・柵を置く　　門の篝火のそばにいると体力が戻る'));
  if(build){
   for(const [i,el] of [...$('kinds').children].entries()){el.classList.toggle('on',i===build.at);el.classList.toggle('poor',def.wood<Object.values(KINDS)[i].cost)}
-  put('buildnote',build.problem||Object.values(KINDS)[build.at].text);put('buildkeys',named(buildHelp()));
+  put('buildnote',build.problem||Object.values(KINDS)[build.at].text);put('buildkeys',finger()?'':named(buildHelp()));
  }
  // 強化の3択
  show('boons',Boolean(run.choices));
  if(run.choices){
   const key=run.choices.join();
-  if($('cards').dataset.key!==key){$('cards').dataset.key=key;$('cards').replaceChildren(...run.choices.map(id=>{const el=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),i=document.createElement('i');b.textContent=BOONS[id].name;s.textContent=BOONS[id].text;i.textContent=BOONS[id].team?'全員に効く':'自分に効く';el.append(b,s,i);return el}))}
+  if($('cards').dataset.key!==key){$('cards').dataset.key=key;opened=performance.now();$('cards').replaceChildren(...run.choices.map(id=>{const el=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),i=document.createElement('i');b.textContent=BOONS[id].name;s.textContent=BOONS[id].text;i.textContent=BOONS[id].team?'全員に効く':'自分に効く';el.append(b,s,i);el.addEventListener('click',()=>{if(finger()&&performance.now()-opened>600)fingers.number=run.choices.indexOf(id)+1});return el}))}
   [...$('cards').children].forEach((el,i)=>el.classList.toggle('on',i===run.at));
-  put('boonkeys',pad()?named('十字←→ 選ぶ　× 決める'):'1・2・3 で決める（←→ と Enter でも）');
+  put('boonkeys',finger()?'さわって決める':pad()?named('十字←→ 選ぶ　× 決める'):'1・2・3 で決める（←→ と Enter でも）');
  }
  const counts={};for(const id of run.taken)counts[id]=(counts[id]||0)+1;
  put('taken',Object.entries(counts).map(([id,n])=>BOONS[id].name+(n>1?'×'+n:'')).join('　'));
  show('fallen',Boolean(H.dead)&&def.phase!=='lost');if(H.dead)put('fallen','力尽きた…　里で起き上がるまで '+Math.max(0,Math.ceil(RESPAWN-H.dead))+'秒');
- put('help',build||run.choices?'':named(help()));
+ put('help',build||run.choices||finger()?'':named(help()));
  const at=onScreen(V(H.x,2.1,H.z));$('chg').style.left=(at.x*.5+.5)*innerWidth+'px';$('chg').style.top=(.5-at.y*.5)*innerHeight+'px';
  if((wait-=dt)<=0){wait=.1;drawMap()}
 }

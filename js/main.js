@@ -1,31 +1,31 @@
 // 起動と、1コマごとの流れ
-import {V,applyPose,clamp,ik2} from './kit.js?v=0.8.1';
-import {H,I,M,$,VERSION,cam,loadout,mode,online,params,scene,view,weapon} from './state.js?v=0.8.1';
-import {lookOf} from './loadout.js?v=0.8.1';
-import {HC} from './clips.js?v=0.8.1';
-import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.8.1';
-import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.8.1';
-import {loadBody} from './body.js?v=0.8.1';
-import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.8.1';
-import {loadBoss,mUpdate,rollBoss} from './boss.js?v=0.8.1';
-import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.8.1';
-import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.8.1';
-import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.8.1';
-import {KINDS,createGhost} from './structures.js?v=0.8.1';
-import {choose,followRun,newRound,run} from './rounds.js?v=0.8.1';
-import {listen} from './listen.js?v=0.8.1';
-import {calm,device,readInput} from './input.js?v=0.8.1';
-import {createMap,drawHud} from './hud.js?v=0.8.1';
-import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.8.1';
-import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.8.1';
-import {touch} from './device.js?v=0.8.1';
-import {hold} from './arena.js?v=0.8.1';
-import {activePad,createPadNav} from './pad-nav.js?v=0.8.1';
-import {createPeerRoom} from './peer.js?v=0.8.1';
-import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.1';
-import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.8.1';
-import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.8.1';
-import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.1';
+import {V,applyPose,clamp,ik2} from './kit.js?v=0.9.0';
+import {H,I,M,$,VERSION,cam,loadout,mode,online,params,scene,view,weapon} from './state.js?v=0.9.0';
+import {lookOf} from './loadout.js?v=0.9.0';
+import {HC} from './clips.js?v=0.9.0';
+import {boss,placeCode,readPlace,stage,usePlace} from './stages.js?v=0.9.0';
+import {FIELD,buildScene,placeCamera,renderer,updCam,watchSpeed} from './stage.js?v=0.9.0';
+import {loadBody} from './body.js?v=0.9.0';
+import {RESPAWN,hUpdate,hunterInit,hunterRise} from './hunter.js?v=0.9.0';
+import {loadBoss,mUpdate,rollBoss} from './boss.js?v=0.9.0';
+import {bowLoose,checkSwordHit,recordTip,updateShots} from './combat.js?v=0.9.0';
+import {authority,beginHunter,snapshot,startBattle,startPlace,syncBattle,transport,updateMyState} from './battle.js?v=0.9.0';
+import {MOBS,WORKS,ask,createDefense,def,defenseStep,resetDefense,waveLanes} from './defense.js?v=0.9.0';
+import {KINDS,createGhost} from './structures.js?v=0.9.0';
+import {choose,followRun,newRound,run} from './rounds.js?v=0.9.0';
+import {listen} from './listen.js?v=0.9.0';
+import {calm,device,readInput,startTouch,useTouch} from './input.js?v=0.9.0';
+import {createMap,drawHud} from './hud.js?v=0.9.0';
+import {initTrail,showMsg,updDmg,updFx,updTrail} from './fx.js?v=0.9.0';
+import {VOLUMES,loadSounds,menuSounds,readVolume,saveVolume,sfx,silent} from './sound.js?v=0.9.0';
+import {touch} from './device.js?v=0.9.0';
+import {hold} from './arena.js?v=0.9.0';
+import {activePad,createPadNav} from './pad-nav.js?v=0.9.0';
+import {createPeerRoom} from './peer.js?v=0.9.0';
+import {alignGrip} from '../lib/jsm/hunter/weapon-grip.js?v=0.9.0';
+import {poseGear} from '../lib/jsm/hunter/weapon-models.js?v=0.9.0';
+import {HN} from '../lib/jsm/hunter/hunter-rig.js?v=0.9.0';
+import {loadHunterMotions} from '../lib/jsm/hunter/hunter-motions.js?v=0.9.0';
 
 const WARM=9,HEAL=10; // 門の篝火の暖かさが届く距離と、1秒に戻る体力
 const kinds=Object.keys(KINDS);
@@ -70,16 +70,9 @@ function buildStep(act){
  }
 }
 
-// ---------- スマホ：コントローラーを待つ ----------
-let alone=false,halted=false,begun=false; // コントローラーがない／そのために止めている
-function watchPad(){
- const none=!activePad();
- if(none!==alone){
-  alone=none;$('nopad').hidden=!none;
-  if(none&&!ended&&!paused)pause(halted=true);
-  else if(!none&&halted){halted=false;if(paused)pause(false)}
- }
-}
+// ---------- スマホ：コントローラーが切れたら、止めて画面のボタンに替える ----------
+let begun=false;
+function watchPad(){if(device==='pad'&&!activePad()){useTouch();if(!ended&&!paused)pause(true)}}
 
 // ---------- 1コマ ----------
 export function step(dt){
@@ -89,7 +82,7 @@ export function step(dt){
  if(paused&&!online)return;
  if(mine==='pick'){
   if(act.right!==act.left)sfx('move');run.at=(run.at+act.right-act.left+3)%3;
-  if(act.number)choose(act.number-1);else if(act.ok)choose(run.at);
+  if(act.number)choose(act.number-1);else if(act.ok&&device!=='touch')choose(run.at);
  }else if(mine==='build')buildStep(act);
  else if(mine==='fight'&&act.build&&!H.dead&&!ended){sfx('ok');build={at:lastKind,problem:''}}
  if(act.up&&mine!=='pick'&&mine!=='menu'&&def.phase==='prep'){sfx('ready');ask({type:'ready'})};
@@ -124,7 +117,7 @@ export function step(dt){
  const from=followRun();if(from)announce(from);
  listen(dt);drawHud(dt,build);begun=true;
  // コントローラーのボタンだけでは、ブラウザーが音を出させてくれない
- const mute=!silent()||device!=='pad'||readVolume()==='0'||!$('nopad').hidden;if($('soundhint').hidden!==mute)$('soundhint').hidden=mute;
+ const mute=!silent()||device!=='pad'||readVolume()==='0';if($('soundhint').hidden!==mute)$('soundhint').hidden=mute;
 }
 // 槍の穂先の向き：突きはまっすぐ前（上段は少し上）、なぎ払いは右から左へ
 function lanceAim(){
@@ -166,7 +159,7 @@ async function start(){
  loading(stage.name+'と狩人を用意しています…');
  loadSounds();menuSounds();await buildScene();
  const [body,motions]=await Promise.all([loadBody(lookOf(loadout)),loadHunterMotions(HN,{blocky:true}),loadBoss(scene),createDefense()]);
- hunterInit(Object.assign(body,{motionAssets:motions}),scene);initTrail();ghost=createGhost(scene);createMap();
+ hunterInit(Object.assign(body,{motionAssets:motions}),scene);initTrail();ghost=createGhost(scene);createMap();startTouch();
  startBattle(room,()=>stuck('部屋の主との接続が切れました。'));
  $('ver').textContent='ver '+VERSION;$('ld').hidden=true;
  let last=performance.now();
