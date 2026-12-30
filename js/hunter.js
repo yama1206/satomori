@@ -1,12 +1,12 @@
 // 狩人：操作に合わせた動き・技のつなぎ・被弾
-import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.8.1';
-import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.8.1';
-import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.8.1';
-import {sfx} from './sound.js?v=0.8.1';
-import {sparks,flashCharge} from './fx.js?v=0.8.1';
-import {shake} from './fx.js?v=0.8.1';
-import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.8.1';
-import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.8.1';
+import {T,V,P,clamp,wrapA,EASE,sample,lerpP,setAct,blendOut} from './kit.js?v=0.9.0';
+import {H,view,weapon,weaponType,ranged,MOVESET} from './state.js?v=0.9.0';
+import {HC,STAND,GUARD,mkHunterClips} from './clips.js?v=0.9.0';
+import {sfx} from './sound.js?v=0.9.0';
+import {sparks,flashCharge} from './fx.js?v=0.9.0';
+import {shake} from './fx.js?v=0.9.0';
+import {holdWeapon,mountGear} from '../lib/jsm/hunter/weapon-grip.js?v=0.9.0';
+import {PALM,createHunterMotionPlayer,hunterMotionProfile} from '../lib/jsm/hunter/hunter-motions.js?v=0.9.0';
 
 const FULL_HP=150;
 export const RESPAWN=8; // 力尽きてから、里で起き上がるまでの秒数
@@ -80,7 +80,8 @@ export function hStart(a){const fromAtk=H.act.startsWith('atk');setAct(H,a,a==='
  if(a.startsWith('atk')){const c=HC[a];H.charge=0;H.chargeT=0;H.released=false;H.drawAtk=!H.drawn;H.drawn=true;H.trail.length=0;H.queued=null;H.countered=false;
   if(c.hit&&!ranged&&c.hold===undefined)H.whoosh='swing';if(ranged)sfx('bowDraw');
   if(H.chargeCarry&&c.hold!==undefined){H.charge=H.chargeCarry;flashCharge(H.charge)}H.chargeCarry=0;
-  if(H.aiming||H.focusMode||ranged)H.yaw=view.camYaw;
+  H.assistYaw=null;if(H.aiming||H.focusMode||ranged)H.yaw=view.camYaw;
+  else if(view.assist){H.assistYaw=view.assist();if(H.assistYaw!==null)H.yaw+=clamp(wrapA(H.assistYaw-H.yaw),-.9,.9)} // 画面のボタンの時だけ、近くの獣の方へ向く
  }
  if(a==='roll'||a==='hop')sfx('roll');
  if(a==='roll'){H.rollMoving=H.wantDir!=null&&H.spd>1.2;H.st-=25;H.stT=0.6;H.rollDir=H.wantDir??H.yaw;H.yaw=H.rollDir;
@@ -146,7 +147,7 @@ export function hUpdate(dt,I){const c=HC[H.act];H.inv=Math.max(0,H.inv-dt);
  if(rate)H.t+=dt*rate;
  // 風切りは、刃が当たる少し前に
  if(H.whoosh&&c?.hit&&H.t>=c.hit[0]-.12){sfx(H.whoosh);H.whoosh=null}
- if(H.act.startsWith('atk')&&H.t<0.12&&ang!==null&&!ranged&&!H.aiming&&!H.focusMode){H.yaw+=clamp(wrapA(ang-H.yaw),-8*dt,8*dt)}
+ if(H.act.startsWith('atk')&&H.t<0.12&&(H.assistYaw??ang)!==null&&!ranged&&!H.aiming&&!H.focusMode){H.yaw+=clamp(wrapA((H.assistYaw??ang)-H.yaw),-8*dt,8*dt)}
  if(c?.move)for(const [a,b,dist,ease=EASE.sio] of c.move){const u0=clamp((t0-a)/(b-a),0,1),u1=clamp((H.t-a)/(b-a),0,1),d=(ease(u1)-ease(u0))*dist*(H.act.startsWith('atk')?1+H.charge*0.1:H.act==='hop'?H.hopSign:1);H.x+=Math.sin(H.yaw)*d;H.z+=Math.cos(H.yaw)*d}
  if(c?.hits){const i=c.hits.findIndex(w=>H.t>=w[0]&&H.t<=w[1]);if(i>=0&&i!==H.hitIdx){H.hitIdx=i;H.hitDone=false;H.struck.clear();if(i>0)sfx('swing')}}
  if(H.act.startsWith('atk')&&H.drawAtk&&!H.inHand&&H.t>Math.min(.22,c.dur*.23)){holdSword(true);sfx('draw')}
