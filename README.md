@@ -41,4 +41,6 @@
 
 ファイルを変えたら、版番号 `?v=0.9.0` を全部そろえて上げる（違う番号で読むと別の部品になる）。
 
+`main` に入れると、GitHub Pages の処理（Actions の「pages build and deployment」）がそのまま公開する。公開できたかは、タイトルの下の番号で分かる。
+
 3Dモデルと狩人の動きは「禍獣討伐録」の写し。どちらかを直しても、もう一方は変わらない。描画は [three.js](https://threejs.org/)（MIT）、通信は [PeerJS](https://peerjs.com/)（MIT）。
